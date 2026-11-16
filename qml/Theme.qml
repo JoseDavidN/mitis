@@ -299,7 +299,9 @@ QtObject {
     readonly property int screenshotNoticeHold: 1400
     // Panel del sitio: cuánto dura «Enlace copiado» (ms)
     readonly property int siteInfoCopiedHold: 1500
-    readonly property int optionsWidth: 270
+    // Menú de opciones (y ancho mínimo del menú contextual): cabe la fila más
+    // larga con su atajo («Ventana con otro perfil  Ctrl+N») sin cortarse
+    readonly property int optionsWidth: 290
     // Botón de actualización (barra inferior): anillo con el degradado de la
     // marca, su pulso (cada tanto, un anillo que crece y se desvanece) y la
     // ventana de confirmación
@@ -353,8 +355,6 @@ QtObject {
     readonly property int settingsNavWidth: 220
     // Por debajo de este ancho de ventana el índice se oculta
     readonly property int settingsNavBreakpoint: 900
-    // El índice ocupa como mucho esta parte del alto disponible (se desplaza)
-    readonly property real settingsNavHeightRatio: 0.4
     // Logo completo de Mitis al pie del índice y «by StartCode» al final de
     // los ajustes (cada uno en su versión para temas oscuros o para el Claro)
     readonly property int settingsMitisLogoWidth: 180
@@ -477,9 +477,10 @@ QtObject {
     // franja que la muestra va justo debajo del borde de redimensionar
     // (resizeGrip), con este alto de tolerancia
     readonly property int titleBarRevealTolerance: 10
-    // Pestaña del borde inferior con los controles ocultos (ControlsTab)
-    readonly property int controlsTabHeight: 22
-    readonly property int controlsTabMaxWidth: 280
+    // Pestaña del borde inferior con los controles ocultos (ControlsTab), con
+    // los controles de tamaño normal: crece con controlsScales como ellos
+    readonly property int controlsTabHeight: 26
+    readonly property int controlsTabMaxWidth: 320
     // Ancho de cada lado curvo de la pestaña (relieve del borde) y cuánto se
     // tensa su curva (0,5: S simétrica; más, más redondeada arriba y abajo)
     readonly property int controlsTabSlope: 34

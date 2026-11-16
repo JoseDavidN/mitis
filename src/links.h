@@ -54,6 +54,11 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 public:
+    // Wayland: el permiso para ponerse delante (XDG_ACTIVATION_TOKEN) que el
+    // escritorio dio al Mitis recién lanzado. main.cpp lo guarda antes de
+    // crear la aplicación y forwardToRunning se lo pasa al que ya está abierto
+    static void keepActivationToken();
+
     // Canal del Mitis de la carpeta de datos `dataDir` (= un perfil)
     static QString serverNameFor(const QString &dataDir);
     // Hay un Mitis abierto en ese canal. Sin mandarle nada: no se entera
@@ -66,4 +71,7 @@ private:
 
     QStringList m_pending;
     QLocalServer *m_server = nullptr;
+    // Canal aparte (nombre + «-activar») solo para el permiso de activación:
+    // un Mitis anterior a esto no lo tiene y no recibe nada raro por el otro
+    QLocalServer *m_tokenServer = nullptr;
 };

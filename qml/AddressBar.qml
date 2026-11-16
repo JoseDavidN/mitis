@@ -38,13 +38,16 @@ TextField {
     property string security: ""
     readonly property bool siteButtonShown: !editing && security !== ""
 
-    // Texto del modo reposo: título sin lo que va tras un guion separador
-    // ("DuckDuckGo - Privacidad" → "DuckDuckGo"); si no hay, el dominio
+    // Texto del modo reposo: el dominio de la página («es.wikipedia.org»),
+    // nunca su título, que lo elige el sitio (una página falsa podría
+    // llamarse como un banco). El título ya va en la pestaña del borde
+    // inferior. Sin dominio (nueva pestaña, Configuración, archivos), el
+    // título corto: sin lo que va tras un guion separador
     readonly property string shortTitle: {
-        const title = pageTitle.split(/\s+[-–—]\s+/)[0].trim()
-        if (title !== "")
-            return title
-        return Urls.host(currentUrl.toString())
+        const domain = Urls.host(currentUrl.toString())
+        if (domain !== "")
+            return domain
+        return pageTitle.split(/\s+[-–—]\s+/)[0].trim()
     }
 
     // Ancho del modo reposo: el título más un margen a cada lado (y el botón
@@ -208,9 +211,10 @@ TextField {
             id: field
             anchors.fill: parent
             radius: height / 2
-            // Sin borde; mientras se escribe, el anillo de foco
-            border.width: root.editing ? 1 : 0
-            border.color: Colors.focusRing
+            // Borde fino `hairline` (flota sobre la página, sin sombra);
+            // mientras se escribe, el anillo de foco
+            border.width: 1
+            border.color: root.editing ? Colors.focusRing : Colors.hairline
             fillStart: root.fillStart
             fillEnd: root.fillEnd
 
@@ -234,7 +238,7 @@ TextField {
                 Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
             }
 
-            // Título corto de la página: solo en reposo
+            // Dominio (o título corto, sin dominio): solo en reposo
             Text {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.margin + Theme.spacing + (root.security !== "" ? root.siteButtonSize : 0)

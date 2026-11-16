@@ -80,8 +80,12 @@ EngineBridge::EngineBridge(const QString &widevinePath, QObject *parent)
     // guarda el motor, por sitio. Cámara y micrófono: BrowserProfile.qml.
     m_profile->setPersistentPermissionsPolicy(QQuickWebEngineProfile::PersistentPermissionsPolicy::StoreOnDisk);
     installInterceptor(m_profile, m_interceptor, false);
+    // Notificaciones push (las que el sitio manda desde su servidor: YouTube,
+    // correo, mensajería): el motor trae el servicio apagado y sin él
+    // pushManager.subscribe() falla con «push service not available». Solo en
+    // el perfil normal: uno sin disco no puede tenerlo
+    m_profile->setPushServiceEnabled(true);
 
-    // Notificaciones de las páginas: del sistema, no dentro de Mitis
     // Compartir pantalla propio: el esquema mitis-captura:// en los dos perfiles
     m_screenCapture = new ScreenCapture(this);
     connect(m_screenCapture, &ScreenCapture::ended, this, &EngineBridge::screenCaptureEnded);

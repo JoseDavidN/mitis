@@ -18,6 +18,9 @@ Item {
     property bool flat: false
     // Encendido (p. ej. la página actual ya está en marcadores): icono en brandLight1
     property bool highlighted: false
+    // Borde fino `hairline`: los controles que flotan sobre la página (barra
+    // inferior), para que se separen de ella sin sombra
+    property bool outlined: false
 
     // Relleno: degradado horizontal. Quien lo coloca puede darle un tramo
     // de un degradado mayor (ver BottomBar)
@@ -56,6 +59,8 @@ Item {
             radius: parent.radius
             fillStart: root.fillStart
             fillEnd: root.fillEnd
+            border.width: root.outlined ? 1 : 0
+            border.color: Colors.hairline
         }
 
         // Peligro (cerrar): rosa al pasar por encima

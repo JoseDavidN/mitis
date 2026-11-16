@@ -212,7 +212,7 @@ FocusScope {
         const updated = BrowserProfile.adBlockUpdated
         return rules.toLocaleString(locale, "f", 0) + " reglas"
             + (isNaN(updated.getTime()) ? "" : ", del " + updated.toLocaleDateString(locale, "d 'de' MMMM"))
-            + ". Se renuevan solas cada 4 días. Bloqueado desde que abriste Mitis: "
+            + ". Bloqueado desde que abriste Mitis: "
             + BrowserProfile.adBlockBlocked.toLocaleString(locale, "f", 0) + "."
     }
     function allowAdsOn(site) {
@@ -579,9 +579,10 @@ FocusScope {
     }
 
     // ── Índice ───────────────────────────────────────────────────────
-    // Lista con su propio desplazamiento: como mucho, `settingsNavHeightRatio`
-    // del alto. Sigue a la sección a la vista (la mantiene en su tercio
-    // central) y sus bordes se funden con el fondo (EdgeFade).
+    // Lista con su propio desplazamiento: ocupa todo el alto que deja el logo
+    // y solo se desplaza si no cabe. Sigue a la sección a la vista (la
+    // mantiene en su tercio central) y sus bordes se funden con el fondo
+    // (EdgeFade).
     ListView {
         id: nav
         // Encima de la lista de ajustes, que ocupa todo el ancho para
@@ -593,8 +594,7 @@ FocusScope {
         x: root.layoutX
         width: Theme.settingsNavWidth
         // Deja sitio debajo al logo de Mitis, que siempre se ve
-        height: Math.min(contentHeight, (root.height - header.height - Theme.margin) * Theme.settingsNavHeightRatio,
-                         Math.max(0, mitisLogo.y - y - Theme.margin))
+        height: Math.min(contentHeight, Math.max(0, mitisLogo.y - y - Theme.margin))
         clip: true
         spacing: Theme.spacing / 2
         boundsBehavior: Flickable.StopAtBounds
@@ -832,7 +832,7 @@ FocusScope {
                 id: profilesSection
                 title: "Perfiles"
                 icon: "user"
-                description: "Cada perfil se abre en su propia ventana, con sus pestañas, historial, contraseñas y sesiones iniciadas: lo que haces en uno no afecta a los demás. Abrir Mitis con otro ya abierto crea uno nuevo."
+                description: "Cada perfil se abre en su ventana, con sus pestañas, historial y contraseñas, aparte de los demás."
 
                 // Se lee al abrir Configuración y tras cada cambio
                 property var profiles: Profiles.list()
@@ -884,6 +884,7 @@ FocusScope {
                 SettingRow {
                     title: "Nueva ventana con otro perfil"
                     description: "Crea un perfil vacío y lo abre en otra ventana."
+                    details: "También se crea uno al abrir Mitis otra vez mientras ya está abierto: lo que haces en un perfil no afecta a los demás."
 
                     TextButton {
                         text: "Crear"
@@ -900,7 +901,8 @@ FocusScope {
 
                 OptionRow {
                     title: "Continuar donde lo dejaste"
-                    description: "Vuelven las pestañas de la última vez. Solo carga la que estaba activa: las demás, al seleccionarlas."
+                    description: "Vuelven las pestañas de la última vez."
+                    details: "Solo se carga la que estaba activa; las demás, al seleccionarlas."
                     checked: Settings.startupMode === "restore"
                     onClicked: Settings.startupMode = "restore"
                 }
@@ -962,11 +964,10 @@ FocusScope {
                 SettingRow {
                     divider: false
                     title: "Usar Mitis como navegador predeterminado"
-                    description: Qt.platform.os === "windows"
-                                 ? "Se abrirá Configuración de Windows: pulsa «Establecer como predeterminado» en la página de Mitis."
-                                 : Qt.platform.os === "linux"
-                                   ? "Los enlaces de otras aplicaciones y las páginas web guardadas en tu equipo se abrirán en Mitis."
-                                   : "El sistema te pedirá que lo confirmes. Después, los enlaces de otras aplicaciones y las páginas web guardadas se abrirán en Mitis."
+                    description: "Los enlaces de otras aplicaciones y las páginas guardadas se abrirán en Mitis."
+                    details: Qt.platform.os === "windows"
+                             ? "Se abrirá Configuración de Windows: pulsa «Establecer como predeterminado» en la página de Mitis."
+                             : Qt.platform.os === "linux" ? "" : "El sistema te pedirá que lo confirmes."
 
                     TextButton {
                         primary: true
@@ -1010,10 +1011,13 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Transparencia con desenfoque (experimental)"
-                    description: "Toda la interfaz pasa a ser de vidrio: los controles, las listas, los avisos, los diálogos, la barra de título y las tarjetas y el buscador de la nueva pestaña y de Configuración dejan ver lo de detrás, difuminado, con un velo morado, y los fondos ganan manchas de color de la marca. "
-                                 + (root.gpuRendering
-                                    ? "Se dibuja con la GPU (" + root.graphicsApiName + "). Si se ven transparentes pero sin difuminar, apágala."
-                                    : "No disponible: Mitis se está dibujando sin GPU (" + root.graphicsApiName + ").")
+                    description: root.gpuRendering
+                                 ? "La interfaz se vuelve de vidrio: deja ver lo de detrás, difuminado y teñido de morado."
+                                 : "No disponible: Mitis se está dibujando sin GPU (" + root.graphicsApiName + ")."
+                    details: "Los controles, las listas, los avisos, los diálogos, la barra de título y las tarjetas y el buscador de la nueva pestaña y de Configuración dejan ver lo de detrás, difuminado, con un velo morado, y los fondos ganan manchas de color de la marca."
+                             + (root.gpuRendering
+                                ? " Se dibuja con la GPU (" + root.graphicsApiName + "). Si se ven transparentes pero sin difuminar, apágala."
+                                : "")
 
                     Toggle {
                         enabled: root.gpuRendering
@@ -1031,15 +1035,17 @@ FocusScope {
                 }
                 ChoiceRow {
                     title: "Idiomas de las páginas"
-                    description: "Los sitios que tengan varias versiones mostrarán la primera disponible, por este orden: "
+                    description: "Por orden de preferencia: "
                                  + Settings.languages.map(code => root.languageName(code)).join(", ") + "."
+                    details: "Los sitios que tengan varias versiones mostrarán la primera disponible, en este orden."
                     options: root.languageOptions
                     isSelected: value => Settings.languages.includes(value)
                     onChosen: value => root.toggleLanguage(value)
                 }
                 SettingRow {
                     title: "Revisar la ortografía"
-                    description: "Subraya en rojo las palabras mal escritas en español mientras escribes en las páginas. Con clic derecho sobre una, te propone cómo corregirla."
+                    description: "Subraya en rojo las palabras mal escritas en español al escribir en las páginas."
+                    details: "Con clic derecho sobre una, te propone cómo corregirla."
 
                     Toggle {
                         checked: Settings.spellCheck
@@ -1061,7 +1067,7 @@ FocusScope {
                 id: searchSection
                 title: "Búsqueda"
                 icon: "search"
-                description: "El buscador que usan la barra de dirección, la página de nueva pestaña y «Buscar» del menú contextual."
+                description: "El que usan la barra de dirección, la nueva pestaña y «Buscar» del menú contextual."
 
                 Repeater {
                     // Los incluidos y, si existe, el personalizado
@@ -1186,7 +1192,8 @@ FocusScope {
                 SettingRow {
                     divider: false
                     title: "Bloquear cookies de terceros"
-                    description: "Las de otros sitios dentro de la página: anuncios, rastreadores, botones de redes sociales. Algunos inicios de sesión integrados pueden fallar."
+                    description: "Las de anuncios, rastreadores y botones de redes sociales dentro de las páginas."
+                    details: "Son las cookies de otros sitios que se cargan dentro de la página. Algunos inicios de sesión integrados pueden fallar."
 
                     Toggle {
                         checked: Settings.blockThirdPartyCookies
@@ -1213,7 +1220,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Ocultar mi dirección IP local"
-                    description: "Las videollamadas (WebRTC) usan solo la conexión a internet y no revelan la dirección de tu red local."
+                    description: "Las videollamadas no revelan la dirección de tu red local."
+                    details: "Las videollamadas (WebRTC) usan solo la conexión a internet."
 
                     Toggle {
                         checked: Settings.hideLocalIp
@@ -1222,12 +1230,17 @@ FocusScope {
                 }
                 ChoiceRow {
                     title: "DNS cifrado"
-                    description: (Settings.secureDns === "off"
-                                  ? "Al abrir un sitio, Mitis pregunta su dirección a tu proveedor de internet sin cifrar: la red y el proveedor ven a qué sitios entras."
-                                  : Settings.secureDns === "auto"
-                                    ? "Mitis pregunta las direcciones de los sitios cifradas, a un servidor que eliges. Si no responde, usa el de tu red."
-                                    : "Siempre cifrado. Si el servidor no responde, las páginas no cargan; los nombres de tu red local (impresoras, servidores de casa o de la empresa) pueden dejar de funcionar.")
-                                 + (Settings.secureDns === "off" ? "" : " Vale para todas las ventanas, también las privadas.")
+                    description: Settings.secureDns === "off"
+                                 ? "Sin cifrar: tu red y tu proveedor de internet ven a qué sitios entras."
+                                 : Settings.secureDns === "auto"
+                                   ? "Cifrado, con un servidor que eliges. Si no responde, usa el de tu red."
+                                   : "Siempre cifrado. Si el servidor no responde, las páginas no cargan."
+                    details: Settings.secureDns === "off"
+                             ? "Al abrir un sitio, Mitis pregunta su dirección a tu proveedor de internet sin cifrar."
+                             : (Settings.secureDns === "auto"
+                                ? "Mitis pregunta las direcciones de los sitios cifradas, a un servidor que eliges."
+                                : "Los nombres de tu red local (impresoras, servidores de casa o de la empresa) pueden dejar de funcionar.")
+                               + " Vale para todas las ventanas, también las privadas."
                     options: root.secureDnsModes
                     isSelected: value => Settings.secureDns === value
                     onChosen: value => Settings.secureDns = value
@@ -1243,8 +1256,11 @@ FocusScope {
                 SettingRow {
                     title: "Proxy SOCKS5"
                     description: Settings.proxyEnabled && Settings.validProxyAddress(Settings.proxyAddress)
-                                 ? "Las páginas se conectan a través de " + Settings.proxyAddress + ". El proxy también resuelve las direcciones de los sitios, así que el DNS cifrado no se usa. Vale para todas las ventanas, también las privadas."
-                                 : "Conecta las páginas a través de un proxy SOCKS5, como el de Tor (127.0.0.1:9050) o un túnel SSH (ssh -D). Sin usuario ni contraseña."
+                                 ? "Las páginas se conectan a través de " + Settings.proxyAddress + "."
+                                 : "Conecta las páginas a través de un proxy SOCKS5, como el de Tor o un túnel SSH."
+                    details: Settings.proxyEnabled && Settings.validProxyAddress(Settings.proxyAddress)
+                             ? "El proxy también resuelve las direcciones de los sitios, así que el DNS cifrado no se usa. Vale para todas las ventanas, también las privadas."
+                             : "Por ejemplo, Tor (127.0.0.1:9050) o un túnel SSH (ssh -D). Sin usuario ni contraseña."
 
                     Toggle {
                         checked: Settings.proxyEnabled
@@ -1287,7 +1303,8 @@ FocusScope {
                 SettingRow {
                     visible: Settings.proxyEnabled && root.proxyError
                     title: "Dirección no válida"
-                    description: "Escribe el servidor y el puerto separados por dos puntos, p. ej. 127.0.0.1:1080 o proxy.ejemplo.com:1080."
+                    description: "Escribe el servidor y el puerto separados por dos puntos, p. ej. 127.0.0.1:1080."
+                    details: "El servidor también puede ser un nombre, p. ej. proxy.ejemplo.com:1080."
                 }
             }
 
@@ -1310,7 +1327,7 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Autocompletar"
-                    description: "Al pulsar un campo de usuario o contraseña, Mitis muestra las guardadas de ese sitio para rellenarlas."
+                    description: "Al pulsar un campo de usuario o contraseña, muestra las guardadas del sitio."
 
                     Toggle {
                         checked: Settings.passwordAutofill
@@ -1319,7 +1336,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Ofrecer guardar contraseñas"
-                    description: "Al iniciar sesión o registrarte en un sitio, Mitis pregunta si guardar la contraseña. Nunca en las ventanas privadas."
+                    description: "Al iniciar sesión o registrarte, Mitis pregunta si guardar la contraseña."
+                    details: "Nunca en las ventanas privadas."
 
                     Toggle {
                         checked: Settings.passwordOfferSave
@@ -1353,7 +1371,8 @@ FocusScope {
                 SettingRow {
                     divider: false
                     title: "Bloquear anuncios y rastreadores"
-                    description: "Con EasyList, EasyPrivacy, EasyList en español y HaGeZi Pro (la lista de dominios que se usa con Pi-hole). La página que abres nunca se bloquea: solo lo que carga dentro."
+                    description: "La página que abres nunca se bloquea: solo lo que carga dentro."
+                    details: "Con las listas EasyList, EasyPrivacy, EasyList en español y HaGeZi Pro (la lista de dominios que se usa con Pi-hole)."
 
                     Toggle {
                         checked: Settings.blockAds
@@ -1363,6 +1382,7 @@ FocusScope {
                 SettingRow {
                     title: "Listas de filtros"
                     description: root.filterListsStatus
+                    details: Settings.blockAds && BrowserProfile.adBlockRules > 0 ? "Las listas se renuevan solas cada 4 días." : ""
 
                     TextButton {
                         text: BrowserProfile.adBlockUpdating ? "Actualizando…" : "Actualizar ahora"
@@ -1372,7 +1392,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Quitar el rastreo de los enlaces"
-                    description: "Borra de las direcciones que abres los datos que solo sirven para seguirte de un sitio a otro (utm_…, fbclid, gclid…)."
+                    description: "Borra de las direcciones lo que solo sirve para seguirte de un sitio a otro."
+                    details: "Por ejemplo, utm_…, fbclid o gclid."
 
                     Toggle {
                         checked: Settings.stripTrackingParams
@@ -1413,7 +1434,8 @@ FocusScope {
                 SettingRow {
                     divider: false
                     title: "Usar conexiones seguras"
-                    description: "Abre por https:// las direcciones http://. Si el sitio no lo admite, vuelve a http://. No se aplica en la red local."
+                    description: "Abre por https:// las direcciones http:// cuando el sitio lo admite."
+                    details: "Si no lo admite, vuelve a http://. No se aplica en la red local."
 
                     Toggle {
                         checked: Settings.httpsUpgrade
@@ -1444,7 +1466,7 @@ FocusScope {
                 id: permissionsSection
                 title: "Permisos de sitios"
                 icon: "permissions"
-                description: "Lo que los sitios pueden pedirte. Bloqueado se deniega sin preguntar; lo ya decidido para un sitio se mantiene."
+                description: "Bloqueado se deniega sin preguntar; lo que ya decidiste para un sitio se mantiene."
 
                 Repeater {
                     model: root.permissionKinds
@@ -1494,13 +1516,13 @@ FocusScope {
                 id: sitesSection
                 title: "Ajustes por sitio"
                 icon: "sites"
-                description: "Lo que Mitis recuerda de cada sitio: el zoom que le pusiste, los permisos que decidiste y si le permites los anuncios. Despliega un sitio para quitar algo; volverá a lo de siempre."
+                description: "El zoom, los permisos y los anuncios que Mitis recuerda de cada sitio. Despliega uno para quitarlos."
 
                 SettingRow {
                     visible: root.siteSettings.length === 0
                     divider: false
                     title: "Ningún sitio tiene ajustes propios"
-                    description: "Aparecerán aquí al cambiar el zoom de una página, responder a un permiso o permitir los anuncios en un sitio."
+                    description: "Aparecen al cambiar el zoom de una página, responder a un permiso o permitir anuncios."
                 }
                 Repeater {
                     model: root.siteSettings.slice(0, root.sitesShown)
@@ -1578,8 +1600,11 @@ FocusScope {
                 SettingRow {
                     title: "Atrás y adelante con gestos y botones del ratón"
                     description: Qt.platform.os === "osx" || Qt.platform.os === "macos"
-                                 ? "Deslizar en el panel táctil o el Magic Mouse (con dos o tres dedos, según «Deslizar entre páginas» en Ajustes del Sistema) y los botones laterales del ratón te llevan a la página anterior o a la siguiente."
+                                 ? "Deslizar en el panel táctil y los botones laterales del ratón van atrás y adelante."
                                  : "Los botones laterales del ratón te llevan a la página anterior o a la siguiente."
+                    details: Qt.platform.os === "osx" || Qt.platform.os === "macos"
+                             ? "Deslizar en el panel táctil o el Magic Mouse, con dos o tres dedos según «Deslizar entre páginas» en Ajustes del Sistema."
+                             : ""
 
                     Toggle {
                         checked: Settings.navigationGestures
@@ -1752,14 +1777,16 @@ FocusScope {
                 ChoiceRow {
                     divider: false
                     title: "Suspender las pestañas que no usas"
-                    description: "A los 5 minutos sin verla, una pestaña se congela; tras el tiempo elegido, se descarga de la memoria y se vuelve a cargar al abrirla. Nunca se suspenden las fijadas, las que suenan, las que pueden mandarte notificaciones ni las que tienen un formulario a medio rellenar."
+                    description: "Las pestañas que no ves dejan de gastar memoria y se vuelven a cargar al abrirlas."
+                    details: "A los 5 minutos sin verla, una pestaña se congela; tras el tiempo elegido, se descarga de la memoria y se vuelve a cargar al abrirla. Nunca se suspenden las fijadas, las que suenan, las que pueden mandarte notificaciones ni las que tienen un formulario a medio rellenar."
                     options: root.suspendOptions
                     isSelected: value => Settings.suspendAfter === value
                     onChosen: value => Settings.suspendAfter = value
                 }
                 SettingRow {
                     title: "Liberar memoria cuando el equipo va justo"
-                    description: "Si al equipo le queda poca memoria, Mitis descarga antes las pestañas que llevas más tiempo sin ver, aunque no haya pasado el tiempo de arriba, hasta que se recupera. Con las mismas excepciones."
+                    description: "Si al equipo le queda poca memoria, Mitis descarga antes las pestañas que no ves."
+                    details: "Empieza por las que más memoria ocupan (un vídeo, un chat con mucho contenido), aunque no haya pasado el tiempo de arriba, hasta que el equipo se recupera. Con las mismas excepciones."
 
                     Toggle {
                         checked: Settings.memorySaver
@@ -1768,7 +1795,8 @@ FocusScope {
                 }
                 ChoiceRow {
                     title: "Atrás y adelante al instante"
-                    description: "Al salir de una página, Mitis la guarda tal como estaba durante 3 minutos: si vuelves con Atrás, aparece al momento, sin volver a cargarse y con lo que hubieras escrito. Cada página guardada usa algo de memoria (unos 10 MB una página sencilla). Si al equipo le queda poca memoria, deja de guardarlas."
+                    description: "Al volver con Atrás, la página aparece al momento, tal como la dejaste."
+                    details: "Al salir de una página, Mitis la guarda tal como estaba durante 3 minutos: sin volver a cargarse y con lo que hubieras escrito. Cada página guardada usa algo de memoria (unos 10 MB una página sencilla). Si al equipo le queda poca memoria, deja de guardarlas."
                     options: root.instantBackOptions
                     isSelected: value => Settings.instantBackPages === value
                     onChosen: value => Settings.instantBackPages = value
@@ -1778,7 +1806,8 @@ FocusScope {
                     visible: Settings.instantBackPending
                     icon: "reload"
                     title: "Falta reiniciar Mitis"
-                    description: "Cuántas páginas se guardan se elige al arrancar. Tus pestañas se vuelven a abrir."
+                    description: "Se aplica al reiniciar; tus pestañas vuelven a abrirse."
+                    details: "Cuántas páginas se guardan se elige al arrancar Mitis."
 
                     RestartButton {}
                 }
@@ -1786,7 +1815,8 @@ FocusScope {
                 SettingRow {
                     visible: Qt.platform.os === "linux"
                     title: "Reproducir vídeo con la tarjeta gráfica"
-                    description: "Los vídeos (YouTube, series, páginas con vídeo de fondo) gastan mucho menos procesador y batería, y el equipo se calienta menos. Si algún vídeo se ve en negro o con fallos, apágalo."
+                    description: "Los vídeos gastan mucho menos procesador y batería, y el equipo se calienta menos."
+                    details: "Vale para YouTube, series y páginas con vídeo de fondo. Si algún vídeo se ve en negro o con fallos, apágalo."
 
                     Toggle {
                         checked: Settings.hardwareVideoDecode
@@ -1795,7 +1825,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Vídeos de YouTube en un formato más ligero"
-                    description: "YouTube envía sus vídeos en un formato moderno que las tarjetas gráficas anteriores a 2020 no saben leer, así que lo hace el procesador. Con esto los pide en uno que casi cualquier tarjeta gráfica lee: en equipos antiguos los vídeos van fluidos y el resto de páginas no se frena. Como mucho en 1080p. Vale al volver a cargar la página."
+                    description: "En equipos antiguos, los vídeos de YouTube van fluidos y no frenan las demás páginas."
+                    details: "YouTube envía sus vídeos en un formato moderno que las tarjetas gráficas anteriores a 2020 no saben leer, así que lo hace el procesador. Con esto los pide en uno que casi cualquier tarjeta gráfica lee. Como mucho en 1080p. Vale al volver a cargar la página."
 
                     Toggle {
                         checked: Settings.youtubeH264
@@ -1806,13 +1837,15 @@ FocusScope {
                     visible: Qt.platform.os === "linux" && Settings.hardwareVideoDecodePending
                     icon: "reload"
                     title: "Falta reiniciar Mitis"
-                    description: "La tarjeta gráfica se elige al arrancar. Tus pestañas se vuelven a abrir."
+                    description: "Se aplica al reiniciar; tus pestañas vuelven a abrirse."
+                    details: "La tarjeta gráfica se elige al arrancar Mitis."
 
                     RestartButton {}
                 }
                 SettingRow {
                     title: "Precargar páginas"
-                    description: "Cuando dejas el ratón un momento sobre un enlace, Mitis empieza a cargar esa página para que se abra antes al pulsarlo. Gasta algo más de datos y el sitio sabe sobre qué enlaces pasas el ratón. Nunca en las ventanas privadas."
+                    description: "Al dejar el ratón sobre un enlace, Mitis empieza a cargarlo para que se abra antes."
+                    details: "Gasta algo más de datos y el sitio sabe sobre qué enlaces pasas el ratón. Nunca en las ventanas privadas."
 
                     Toggle {
                         checked: Settings.preloadPages
@@ -1821,7 +1854,8 @@ FocusScope {
                 }
                 ChoiceRow {
                     title: "Espacio para la caché"
-                    description: "Mitis guarda en el disco imágenes y archivos de las páginas para que vuelvan a abrirse antes. Cuando llega al límite, borra solo lo más antiguo. Con «Automático», el límite lo decide el motor según el espacio libre del disco."
+                    description: "Mitis guarda en el disco imágenes y archivos de las páginas para que se abran antes."
+                    details: "Cuando llega al límite, borra solo lo más antiguo. Con «Automático», el límite lo decide Mitis según el espacio libre del disco."
                     options: root.cacheSizeOptions
                     isSelected: value => Settings.cacheSize === value
                     onChosen: value => Settings.cacheSize = value
@@ -1829,8 +1863,8 @@ FocusScope {
                 SettingRow {
                     title: "Caché de las páginas"
                     description: BrowserProfile.cacheUsage < 0 ? "Calculando cuánto ocupa…"
-                                 : "Ocupa " + root.formatSize(BrowserProfile.cacheUsage)
-                                   + ". Al vaciarla no se pierde nada: las páginas solo tardarán algo más la primera vez."
+                                 : "Ocupa " + root.formatSize(BrowserProfile.cacheUsage) + ". Al vaciarla no se pierde nada."
+                    details: BrowserProfile.cacheUsage < 0 ? "" : "Las páginas solo tardarán algo más en abrirse la primera vez."
 
                     TextButton {
                         text: "Vaciar"
@@ -1933,7 +1967,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Monitor de rendimiento"
-                    description: "Muestra un panel con la memoria, la CPU y la GPU que usan Mitis y cada pestaña. Se abre y se cierra con Shift+Esc o desde el menú de opciones."
+                    description: "Un panel con la memoria, la CPU y la GPU que usan Mitis y cada pestaña."
+                    details: "Se abre y se cierra con Shift+Esc o desde el menú de opciones."
 
                     Toggle {
                         checked: Settings.performanceMonitor
@@ -1945,12 +1980,13 @@ FocusScope {
                     readonly property var last: CrashReports.reports.length > 0 ? CrashReports.reports[0] : null
 
                     title: "Informes de cierres inesperados"
-                    description: (last
-                                  ? "Último: " + last.date.toLocaleString(Qt.locale(), "d MMM yyyy, HH:mm") + " · "
-                                    + (last.kind === "caida" ? "caída, con la pila" : "sin pila (se colgó, se cerró a la fuerza o le faltó memoria)")
-                                    + (CrashReports.reports.length > 1 ? " · " + CrashReports.reports.length + " guardados" : "")
-                                  : "Ninguno.")
-                                 + " Mitis guarda un registro de cada sesión; si se cierra sin despedirse, queda como informe. No se envía nada."
+                    description: last
+                                 ? "Último: " + last.date.toLocaleString(Qt.locale(), "d MMM yyyy, HH:mm") + " · "
+                                   + (last.kind === "caida" ? "caída, con la pila" : "sin pila")
+                                   + (CrashReports.reports.length > 1 ? " · " + CrashReports.reports.length + " guardados" : "")
+                                 : "Ninguno."
+                    details: (last && last.kind !== "caida" ? "El último no tiene pila: se colgó, se cerró a la fuerza o le faltó memoria. " : "")
+                             + "Mitis guarda un registro de cada sesión; si se cierra sin despedirse, queda como informe. No se envía nada."
 
                     TextButton {
                         visible: crashRow.last !== null
@@ -1983,10 +2019,13 @@ FocusScope {
                                : Updates.error !== "" && Updates.available !== "" && Updates.canInstall ? Updates.error
                                : Updates.available !== ""
                                  ? "Hay una versión nueva: " + Updates.available + "."
-                                   + (Updates.canInstall ? " Al actualizar, Mitis se cierra y vuelve a abrirse con tus pestañas."
-                                                         : " Descárgala e instálala para actualizar (o, en Linux, con el sistema de paquetes).")
                                : Updates.error !== "" ? Updates.error
                                : "Mitis busca versiones nuevas al abrirse y cada 6 horas."
+                    // El detalle de «Hay una versión nueva» (mismas condiciones que arriba)
+                    details: Updates.checking || Updates.installing || Updates.available === ""
+                             || (Updates.error !== "" && Updates.canInstall) ? ""
+                             : Updates.canInstall ? "Al actualizar, Mitis se cierra y vuelve a abrirse con tus pestañas."
+                             : "Descárgala e instálala para actualizar (o, en Linux, con el sistema de paquetes)."
 
                     TextButton {
                         visible: Updates.available === ""
@@ -2011,7 +2050,8 @@ FocusScope {
                     title: "Contenido protegido (Widevine)"
                     description: BrowserProfile.widevineAvailable
                                  ? "Netflix, Spotify y otros servicios con DRM pueden reproducirse."
-                                 : "No se encontró. Instala Google Chrome (en Arch, también chromium-widevine) y reinicia Mitis."
+                                 : "No se encontró. Instala Google Chrome y reinicia Mitis."
+                    details: BrowserProfile.widevineAvailable ? "" : "En Arch Linux también sirve el paquete chromium-widevine."
 
                     StatusBadge {
                         ok: BrowserProfile.widevineAvailable
@@ -2020,7 +2060,8 @@ FocusScope {
                 }
                 SettingRow {
                     title: "Licencias"
-                    description: "Mitis es software libre (GPL-3.0). Usa Qt y Qt WebEngine (LGPL-3.0), Chromium y otros componentes de terceros, cada uno con su licencia."
+                    description: "Mitis es software libre (GPL-3.0)."
+                    details: "Usa Qt y Qt WebEngine (LGPL-3.0), Chromium y otros componentes de terceros, cada uno con su licencia."
 
                     TextButton {
                         visible: BrowserProfile.licensesPath !== ""
@@ -2032,7 +2073,9 @@ FocusScope {
                     title: "Restablecer la configuración"
                     description: root.resetPending
                                  ? "Todos los ajustes volverán a sus valores de serie. ¿Continuar?"
-                                 : "Vuelve a los valores de serie. Se conservan el historial, los marcadores, las cookies, los accesos rápidos y los permisos de los sitios."
+                                 : "Vuelve a los valores de serie, sin borrar tus datos."
+                    details: root.resetPending ? ""
+                             : "Se conservan el historial, los marcadores, las cookies, los accesos rápidos y los permisos de los sitios."
 
                     TextButton {
                         visible: root.resetPending
@@ -2189,6 +2232,48 @@ FocusScope {
         }
     }
 
+    // «Más información» bajo la descripción de una fila: el detalle, plegado
+    // de serie, para que la descripción quepa en una línea
+    component MoreInfo: Column {
+        id: more
+
+        property string text: ""
+        property bool open: false
+
+        visible: text !== ""
+        width: parent ? parent.width : 0
+        spacing: Theme.spacing / 4
+
+        Text {
+            text: more.open ? "Menos información" : "Más información"
+            color: Colors.brandLight1
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Font.DemiBold
+            font.underline: moreHover.hovered
+
+            HoverHandler {
+                id: moreHover
+                cursorShape: Qt.PointingHandCursor
+            }
+            // Un MouseArea, no un TapHandler: acepta la pulsación y no la deja
+            // llegar al TapHandler de la fila (OptionRow, CheckRow), que la
+            // elegiría; con dos TapHandler ninguno de los dos respondía
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: more.open = !more.open
+            }
+        }
+        Text {
+            visible: more.open
+            width: parent.width
+            text: more.text
+            color: Colors.inkMuted
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.Wrap
+        }
+    }
+
     // Un ajuste: título y descripción a la izquierda, controles a la derecha
     // Botón de las filas «Falta reiniciar Mitis»: se cierra guardando las
     // pestañas y se vuelve a abrir solo (EngineBridge::restart)
@@ -2208,6 +2293,8 @@ FocusScope {
 
         property string title: ""
         property string description: ""
+        // Detalle opcional, en «Más información»
+        property string details: ""
         // Icono opcional a la izquierda (inkSoft)
         property string icon: ""
         // Separador con la fila anterior
@@ -2263,6 +2350,9 @@ FocusScope {
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
+            MoreInfo {
+                text: row.details
+            }
         }
 
         Row {
@@ -2281,6 +2371,8 @@ FocusScope {
 
         property string title: ""
         property string description: ""
+        // Detalle opcional, en «Más información»
+        property string details: ""
         property bool expandable: true
         property bool expanded: false
 
@@ -2330,6 +2422,9 @@ FocusScope {
                 color: Colors.inkMuted
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.Wrap
+            }
+            MoreInfo {
+                text: expandRow.details
             }
         }
         Icon {
@@ -2458,6 +2553,8 @@ FocusScope {
 
         property string title: ""
         property string description: ""
+        // Detalle opcional, en «Más información»
+        property string details: ""
         property bool checked: false
 
         signal clicked()
@@ -2498,6 +2595,9 @@ FocusScope {
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
+            MoreInfo {
+                text: option.details
+            }
         }
 
         RadioMark {
@@ -2526,6 +2626,8 @@ FocusScope {
 
         property string title: ""
         property string description: ""
+        // Detalle opcional, en «Más información»
+        property string details: ""
         property bool divider: true
         property var options: []
         property var isSelected: value => false
@@ -2570,6 +2672,9 @@ FocusScope {
                 color: Colors.inkMuted
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.Wrap
+            }
+            MoreInfo {
+                text: choice.details
             }
             // Separación con las píldoras
             Item {
@@ -2778,10 +2883,13 @@ FocusScope {
             }
             Text {
                 width: parent.width
-                text: "Mitis cambia al momento. Las páginas que tienen versión oscura la usan con los temas oscuros (desde la próxima vez que abras Mitis)."
+                text: "Mitis cambia al momento."
                 color: Colors.inkMuted
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
+            MoreInfo {
+                text: "Las páginas que tienen versión oscura la usan con los temas oscuros (desde la próxima vez que abras Mitis)."
             }
             // Separación con las tarjetas
             Item {
@@ -3034,6 +3142,8 @@ FocusScope {
 
         property string title: ""
         property string description: ""
+        // Detalle opcional, en «Más información»
+        property string details: ""
         property bool checked: false
 
         signal toggled()
@@ -3082,6 +3192,9 @@ FocusScope {
                 color: Colors.inkMuted
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.Wrap
+            }
+            MoreInfo {
+                text: check.details
             }
         }
 

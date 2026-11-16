@@ -1,6 +1,6 @@
 # Plan de desarrollo de Mitis
 
-Solo lo pendiente, agrupado por área (revisado el 2026-11-12, versión 0.24.0;
+Solo lo pendiente, agrupado por área (revisado el 2026-11-16, versión 0.25.0;
 lo anterior se descartó o quedó dentro de esto). Lo ya hecho está en
 [CHANGELOG.md](../CHANGELOG.md) y en el historial de git. Prioridad: Linux con
 Wayland y Hyprland; Windows y macOS siguen funcionando, pero no van primero.
@@ -49,8 +49,12 @@ cada área, primero lo que más rinde para lo que cuesta.
     con el móvil: …»). También con un Android y con una llave USB.
   - Compartir pantalla propio: en una llamada real de Meet, Teams o Discord, y con
     una pantalla girada (`WaylandCapture::frameReady`).
-  - Pantalla encendida con un vídeo y `hypridle`; al pausar, que vuelva a
-    bloquearse.
+  - Pantalla encendida con un vídeo (protocolo idle-inhibit, probado que se
+    pide y se suelta): que de verdad no se apague con el gestor de inactividad
+    de Quickshell o `hypridle`, y que al pausar vuelva a bloquearse.
+  - Pulsar una notificación y abrir un enlace desde otra aplicación con
+    `misc:focus_on_activate` encendido en Hyprland: que Mitis pase delante
+    (el permiso de activación llega; probado sin poder pulsar).
   - Diálogos de archivos por el portal al subir un archivo.
   - El AppImage en otra distribución y el `PKGBUILD` con `makepkg`.
 

@@ -23,11 +23,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "StartCode"
             VALUE "FileDescription",  "Mitis"
-            VALUE "FileVersion",      "@PROJECT_VERSION@@MITIS_VERSION_SUFFIX@"
+            VALUE "FileVersion",      "@PROJECT_VERSION@"
             VALUE "InternalName",     "Mitis"
             VALUE "OriginalFilename", "Mitis.exe"
             VALUE "ProductName",      "Mitis"
-            VALUE "ProductVersion",   "@PROJECT_VERSION@@MITIS_VERSION_SUFFIX@"
+            VALUE "ProductVersion",   "@PROJECT_VERSION@"
         END
     END
     BLOCK "VarFileInfo"

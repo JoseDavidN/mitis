@@ -12,9 +12,6 @@ Surface {
     // Ventana privada: lo indica junto al nombre
     property bool privateMode: false
 
-    // Versión de prueba («0.5.0-beta»): se marca junto al nombre
-    readonly property bool beta: Qt.application.version.indexOf("beta") >= 0
-
     // Pulsó su avatar (abre Configuración → Perfil)
     signal profileRequested()
 
@@ -121,26 +118,6 @@ Surface {
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
-        }
-        // «Beta» mientras la versión lo sea (CMakeLists.txt: MITIS_VERSION_SUFFIX)
-        Rectangle {
-            visible: root.beta
-            anchors.verticalCenter: parent.verticalCenter
-            width: betaText.width + 2 * Theme.spacing
-            height: Theme.logoSize
-            radius: height / 2
-            color: Colors.tintActive
-            border.width: 1
-            border.color: Colors.hairlineStrong
-
-            Text {
-                id: betaText
-                anchors.centerIn: parent
-                text: "Beta"
-                color: Colors.inkSecondary
-                font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Bold
-            }
         }
         // «Privada», en píldora con el color de la marca
         Rectangle {

@@ -107,6 +107,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(leftGroup.x + x)
                 fillEnd: root.tone(leftGroup.x + x + width)
                 icon: "back"
@@ -119,6 +120,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(leftGroup.x + x)
                 fillEnd: root.tone(leftGroup.x + x + width)
                 icon: "forward"
@@ -131,6 +133,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(leftGroup.x + x)
                 fillEnd: root.tone(leftGroup.x + x + width)
                 icon: root.loading ? "close" : "reload"
@@ -218,6 +221,7 @@ Item {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: downloadsSlot.reveal
+                outlined: true
                 fillStart: root.tone(downloadsSlot.x + x)
                 fillEnd: root.tone(downloadsSlot.x + x + width)
                 icon: "downloads"
@@ -261,6 +265,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(rightGroup.x + x)
                 fillEnd: root.tone(rightGroup.x + x + width)
                 icon: "tabs"
@@ -274,6 +279,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(rightGroup.x + x)
                 fillEnd: root.tone(rightGroup.x + x + width)
                 icon: "bookmarks"
@@ -286,6 +292,7 @@ Item {
                 width: root.buttonSize
                 height: root.buttonSize
                 iconSize: root.iconSize
+                outlined: true
                 fillStart: root.tone(rightGroup.x + x)
                 fillEnd: root.tone(rightGroup.x + x + width)
                 icon: "options"

@@ -17,10 +17,10 @@ class QJSEngine;
 // `CheckInterval`. version.txt lleva una clave por línea (lo arma el
 // workflow, artefacto «mitis-servidor»):
 //
-//   version=0.9.0-beta
-//   windows=Mitis-0.9.0-beta-Instalador.exe     windows_sha256=…
-//   macos=Mitis-0.9.0-beta-macOS.zip             macos_sha256=…
-//   linux=Mitis-0.9.0-beta-x86_64.AppImage       linux_sha256=…   (opcional)
+//   version=0.25.0
+//   windows=Mitis-0.25.0-Instalador.exe     windows_sha256=…
+//   macos=Mitis-0.25.0-macOS.zip             macos_sha256=…
+//   linux=Mitis-0.25.0-x86_64.AppImage       linux_sha256=…   (opcional)
 //
 // (cada clave en su línea). Si hay una versión más nueva, la interfaz avisa y,
 // al aceptar, install() la prepara y emite readyToRestart: la interfaz cierra
@@ -83,7 +83,8 @@ public:
     // anteriores a la 0.9.1). Claves: title, version, groups ([{ name, items }])
     Q_INVOKABLE QVariantMap takeReleaseNotes(bool updated);
 
-    // <0, 0 o >0: 0.8.1 < 0.8.2; 0.9.0-beta < 0.9.0
+    // <0, 0 o >0: 0.8.1 < 0.8.2. Entiende aún el sufijo de las versiones
+    // beta (hasta la 0.24.0): 0.9.0-beta < 0.9.0
     static int compareVersions(const QString &a, const QString &b);
 
 signals:

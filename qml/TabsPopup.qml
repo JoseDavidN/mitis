@@ -513,6 +513,16 @@ Popup {
                         visible: status === Image.Ready
                         opacity: row.suspended ? Theme.suspendedOpacity : 1
                     }
+                    // Sin icono (nueva pestaña, sitio sin favicon o aún cargando):
+                    // uno neutro en su sitio, para que la lista no quede desalineada
+                    Icon {
+                        anchors.centerIn: favicon
+                        visible: !favicon.visible
+                        name: row.url.toString() === "" ? "new-tab" : "sites"
+                        size: Theme.faviconSize
+                        color: Colors.inkMuted
+                        opacity: favicon.opacity
+                    }
 
                     Text {
                         anchors.left: favicon.right
@@ -590,8 +600,10 @@ Popup {
                             tooltip: root.essentialsFull ? "Ya hay " + Theme.essentialsMax + " esenciales"
                                                          : "Añadir a esenciales"
                             flat: true
-                            // Lleno: atenuado, y el tooltip dice por qué
-                            opacity: row.hovered ? (root.essentialsFull ? 0.35 : 1) : 0
+                            // Solo al pasar el ratón (oculto no ocupa sitio: el
+                            // título usa ese ancho). Lleno: atenuado, y el tooltip dice por qué
+                            visible: row.hovered
+                            opacity: root.essentialsFull ? 0.35 : 1
                             onClicked: if (!root.essentialsFull) root.tabEssentialRequested(row.index)
                         }
 
@@ -604,7 +616,7 @@ Popup {
                             iconSize: Theme.iconSizeSmall
                             tooltip: row.pinned ? "Desfijar pestaña" : "Fijar pestaña"
                             flat: true
-                            opacity: row.pinned || row.hovered ? 1 : 0
+                            visible: row.pinned || row.hovered
                             onClicked: root.tabPinToggled(row.index)
                         }
 
@@ -622,7 +634,7 @@ Popup {
 
                         // Las fijadas no se cierran: hay que desfijarlas antes
                         IconButton {
-                            visible: !row.pinned
+                            visible: !row.pinned && (row.hovered || row.current)
                             width: Theme.buttonSizeSmall
                             height: Theme.buttonSizeSmall
                             icon: "close"
@@ -630,7 +642,6 @@ Popup {
                             tooltip: "Cerrar pestaña"
                             flat: true
                             danger: true
-                            opacity: row.hovered || row.current ? 1 : 0
                             onClicked: root.tabCloseRequested(row.index)
                         }
                     }

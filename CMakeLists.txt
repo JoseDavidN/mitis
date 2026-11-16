@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(Mitis
-    VERSION 0.24.0
+    VERSION 0.25.0
     DESCRIPTION "Navegador web ligero, multiplataforma y con interfaz propia"
     LANGUAGES C CXX
 )
@@ -15,9 +15,6 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network Sql WebEngineCore WebEngi
 
 qt_standard_project_setup(REQUIRES 6.8)
 
-# Etapa de la versión: con "-beta", Mitis se presenta como beta (versión
-# 0.5.0-beta, «Beta» en la barra de título). Vacío en las versiones finales.
-set(MITIS_VERSION_SUFFIX "-beta" CACHE STRING "Sufijo de la versión (-beta, vacío en las finales)")
 
 # Servidor de descargas (sin barra final): version.txt y los paquetes. Mitis
 # lo consulta para actualizarse (src/updater.*). Pruebas: por IP, en la red
@@ -188,6 +185,34 @@ endif()
 if(UNIX AND NOT APPLE)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     target_link_libraries(mitiscore PRIVATE Qt6::DBus)
+    # En Wayland, con el protocolo idle-inhibit sobre la ventana (Hyprland,
+    # Sway, niri… no traen el servicio de D-Bus). Necesita la superficie de
+    # la ventana, que Qt solo da por su interfaz de plataforma (GuiPrivate).
+    # Sin wayland-client, wayland-scanner o GuiPrivate: solo D-Bus
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(MITIS_IDLE_WAYLAND IMPORTED_TARGET wayland-client)
+    endif()
+    find_program(MITIS_IDLE_SCANNER wayland-scanner)
+    set(QT_NO_PRIVATE_MODULE_WARNING ON)
+    find_package(Qt6 QUIET COMPONENTS GuiPrivate)
+    if(MITIS_IDLE_WAYLAND_FOUND AND MITIS_IDLE_SCANNER AND TARGET Qt6::GuiPrivate)
+        set(MITIS_IDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/wayland-idle")
+        file(MAKE_DIRECTORY "${MITIS_IDLE_DIR}")
+        set(xml "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wayland-protocols/idle-inhibit-unstable-v1.xml")
+        add_custom_command(
+            OUTPUT "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-client-protocol.h" "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-protocol.c"
+            COMMAND ${MITIS_IDLE_SCANNER} client-header "${xml}" "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-client-protocol.h"
+            COMMAND ${MITIS_IDLE_SCANNER} private-code "${xml}" "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-protocol.c"
+            DEPENDS "${xml}")
+        target_sources(mitiscore PRIVATE "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-client-protocol.h"
+                                         "${MITIS_IDLE_DIR}/idle-inhibit-unstable-v1-protocol.c")
+        target_include_directories(mitiscore PRIVATE "${MITIS_IDLE_DIR}")
+        target_link_libraries(mitiscore PRIVATE PkgConfig::MITIS_IDLE_WAYLAND Qt6::GuiPrivate)
+        target_compile_definitions(mitiscore PRIVATE MITIS_WAYLAND_IDLE)
+    else()
+        message(WARNING "Sin wayland-client, wayland-scanner o Qt GuiPrivate: la pantalla encendida con vídeo solo irá por D-Bus")
+    endif()
 endif()
 # Navegador predeterminado: preguntar a Windows quién abre los enlaces (src/defaultbrowser.cpp)
 if(WIN32)
@@ -340,7 +365,7 @@ qt_add_qml_module(mitis
 )
 
 target_compile_definitions(mitis PRIVATE
-    MITIS_VERSION="${PROJECT_VERSION}${MITIS_VERSION_SUFFIX}"
+    MITIS_VERSION="${PROJECT_VERSION}"
     MITIS_SERVIDOR="${MITIS_SERVIDOR}"
     # Ruta a qml/ en el código fuente, usada por el modo desarrollo (--dev)
     MITIS_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml"

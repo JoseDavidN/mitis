@@ -171,6 +171,10 @@ void SystemNotifier::platformInit()
                 this, SLOT(onActionInvoked(uint,QString)));
     bus.connect(Service, Path, Interface, QStringLiteral("NotificationClosed"),
                 this, SLOT(onNotificationClosed(uint,uint)));
+    // Wayland: el permiso para traer la ventana al frente llega justo antes
+    // del clic (los servidores que lo dan: KDE, GNOME, Quickshell, mako…)
+    bus.connect(Service, Path, Interface, QStringLiteral("ActivationToken"),
+                this, SLOT(onActivationToken(uint,QString)));
 }
 
 void SystemNotifier::platformShutdown() {}
@@ -241,6 +245,15 @@ void SystemNotifier::onActionInvoked(uint id, const QString &action)
     Q_UNUSED(action) // "default" (clic en la notificación) o "Abrir": lo mismo
     if (const quint32 key = keyForSystemId(id))
         clicked(key);
+}
+
+// En Wayland una aplicación no puede ponerse delante sola: el servidor de
+// notificaciones da un permiso de un solo uso con el clic, y Qt lo gasta en
+// el siguiente requestActivate() (el de Main.qml al atender activated())
+void SystemNotifier::onActivationToken(uint id, const QString &token)
+{
+    if (keyForSystemId(id) && !token.isEmpty())
+        qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
 }
 
 void SystemNotifier::onNotificationClosed(uint id, uint reason)
@@ -428,12 +441,14 @@ void SystemNotifier::platformClose(quint32 key, const Item &item)
 
 void SystemNotifier::onActionInvoked(uint, const QString &) {}
 void SystemNotifier::onNotificationClosed(uint, uint) {}
+void SystemNotifier::onActivationToken(uint, const QString &) {}
 
 // ── macOS: notifier_mac.mm ───────────────────────────────────────────
 #elif defined(Q_OS_MACOS)
 
 void SystemNotifier::onActionInvoked(uint, const QString &) {}
 void SystemNotifier::onNotificationClosed(uint, uint) {}
+void SystemNotifier::onActivationToken(uint, const QString &) {}
 
 // ── Sin servicio de notificaciones: no se muestran ───────────────────
 #else
@@ -444,5 +459,6 @@ void SystemNotifier::platformShow(quint32, Item &, quint32) {}
 void SystemNotifier::platformClose(quint32, const Item &) {}
 void SystemNotifier::onActionInvoked(uint, const QString &) {}
 void SystemNotifier::onNotificationClosed(uint, uint) {}
+void SystemNotifier::onActivationToken(uint, const QString &) {}
 
 #endif

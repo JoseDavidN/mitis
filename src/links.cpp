@@ -13,6 +13,14 @@
 namespace {
 // Tiempo máximo para hablar con el Mitis abierto
 constexpr int TimeoutMs = 2000;
+// Permiso de activación de Wayland con el que se lanzó este proceso
+QByteArray g_activationToken;
+const QString TokenSuffix = QStringLiteral("-activar");
+}
+
+void Links::keepActivationToken()
+{
+    g_activationToken = qgetenv("XDG_ACTIVATION_TOKEN");
 }
 
 Links::Links(QObject *parent)
@@ -86,6 +94,19 @@ bool Links::forwardToRunning(const QStringList &urls)
     socket.connectToServer(serverName());
     if (!socket.waitForConnected(TimeoutMs))
         return false;
+    // Wayland: antes, el permiso para ponerse delante (solo vale una vez y lo
+    // gasta el que ya está abierto, en su requestActivate())
+    if (!g_activationToken.isEmpty()) {
+        QLocalSocket tokenSocket;
+        tokenSocket.connectToServer(serverName() + TokenSuffix);
+        if (tokenSocket.waitForConnected(TimeoutMs)) {
+            tokenSocket.write(g_activationToken);
+            tokenSocket.waitForBytesWritten(TimeoutMs);
+            tokenSocket.disconnectFromServer();
+            if (tokenSocket.state() != QLocalSocket::UnconnectedState)
+                tokenSocket.waitForDisconnected(TimeoutMs);
+        }
+    }
     // Una dirección por línea; nada = solo mostrar la ventana
     socket.write(urls.join(QLatin1Char('\n')).toUtf8() + '\n');
     socket.waitForBytesWritten(TimeoutMs);
@@ -102,6 +123,8 @@ void Links::stopListening()
     m_server->close();
     delete m_server;
     m_server = nullptr;
+    delete m_tokenServer;
+    m_tokenServer = nullptr;
 }
 
 void Links::listen()
@@ -133,6 +156,28 @@ void Links::listen()
                 }
                 add(urls);
             });
+        }
+    });
+
+    // El permiso de activación de Wayland del Mitis que manda los enlaces:
+    // llega antes que ellos y Qt lo gasta en el siguiente requestActivate()
+    m_tokenServer = new QLocalServer(this);
+    m_tokenServer->setSocketOptions(QLocalServer::UserAccessOption);
+    QLocalServer::removeServer(serverName() + TokenSuffix);
+    if (!m_tokenServer->listen(serverName() + TokenSuffix))
+        return;
+    connect(m_tokenServer, &QLocalServer::newConnection, this, [this] {
+        while (QLocalSocket *socket = m_tokenServer->nextPendingConnection()) {
+            connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+            const auto take = [socket] {
+                const QByteArray token = socket->readAll().trimmed();
+                if (!token.isEmpty() && token.size() < 512)
+                    qputenv("XDG_ACTIVATION_TOKEN", token);
+            };
+            connect(socket, &QLocalSocket::readyRead, this, take);
+            // Ya llegó entero antes de atender la conexión
+            if (socket->bytesAvailable() > 0)
+                take();
         }
     });
 }

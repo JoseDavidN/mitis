@@ -3,7 +3,8 @@ import Mitis.Core
 
 // Fondo de un control o una tarjeta de Mitis: relleno del tema (un color,
 // `fill`, o un degradado horizontal, `fillStart` → `fillEnd`) y radio, sin
-// borde (solo el anillo de foco de los campos lo pide: border.width). Con la transparencia experimental activa, en lugar
+// borde (lo piden el anillo de foco de los campos y el borde `hairline` de los
+// controles que flotan sobre la página: border.width). Con la transparencia experimental activa, en lugar
 // del relleno se ve el vidrio esmerilado (Glass): todo el vidrio de la
 // interfaz pasa por aquí.
 //

@@ -26,8 +26,8 @@ Popup {
             icon: "profile", available: true, shortcut: profile.running ? "Abierto" : "",
             avatar: { name: profile.name, photo: profile.photo, color: profile.color }
         }))),
-        { key: "newProfile", label: "Nueva ventana con otro perfil", icon: "add", available: true, shortcut: "Ctrl+N" },
-        { key: "private", label: "Nueva ventana privada", icon: "private", available: true, shortcut: "Ctrl+Shift+N" },
+        { key: "newProfile", label: "Ventana con otro perfil", icon: "add", available: true, shortcut: "Ctrl+N" },
+        { key: "private", label: "Ventana privada", icon: "private", available: true, shortcut: "Ctrl+Shift+N" },
         { key: "history", label: "Historial", icon: "history", available: true },
         { key: "downloads", label: "Descargas", icon: "downloads", available: true },
         { key: "passwords", label: "Contraseñas", icon: "passwords", available: true },

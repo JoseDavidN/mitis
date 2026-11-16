@@ -43,6 +43,7 @@ private slots:
     // Señales del servicio de notificaciones de Linux (D-Bus)
     void onActionInvoked(uint id, const QString &action);
     void onNotificationClosed(uint id, uint reason);
+    void onActivationToken(uint id, const QString &token);
 
 private:
     struct Item {

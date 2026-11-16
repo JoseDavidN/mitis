@@ -13,6 +13,14 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#if defined(MITIS_WAYLAND_IDLE)
+#include <QGuiApplication>
+#include <QWindow>
+#include <qpa/qplatformnativeinterface.h>
+#include <cstring>
+#include <wayland-client.h>
+#include "idle-inhibit-unstable-v1-client-protocol.h"
+#endif
 
 namespace {
 const QString Service = QStringLiteral("org.freedesktop.ScreenSaver");
@@ -42,8 +50,81 @@ ScreenAwake::ScreenAwake(QObject *parent)
 
 ScreenAwake::~ScreenAwake()
 {
+    // Los inhibidores de Wayland no se sueltan aquí: al destruirse esto la
+    // conexión de Qt con el compositor ya no existe, y se van con ella
     setSystem(false);
 }
+
+#if defined(MITIS_WAYLAND_IDLE)
+namespace {
+void registryGlobal(void *data, wl_registry *registry, uint32_t name, const char *interface, uint32_t)
+{
+    if (std::strcmp(interface, zwp_idle_inhibit_manager_v1_interface.name) == 0) {
+        *static_cast<void **>(data) = wl_registry_bind(registry, name, &zwp_idle_inhibit_manager_v1_interface, 1);
+    }
+}
+void registryGlobalRemove(void *, wl_registry *, uint32_t) {}
+const wl_registry_listener RegistryListener = { registryGlobal, registryGlobalRemove };
+}
+
+// Busca el protocolo en la conexión Wayland de Qt, la primera vez que hace
+// falta. Con una cola de eventos propia: la respuesta se espera aquí sin
+// atender los eventos de Qt a destiempo
+bool ScreenAwake::waylandAvailable()
+{
+    if (m_idleChecked)
+        return m_idleManager != nullptr;
+    m_idleChecked = true;
+    auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+    wl_display *display = wayland ? wayland->display() : nullptr;
+    if (!display)
+        return false;
+    wl_event_queue *queue = wl_display_create_queue(display);
+    auto *wrapper = static_cast<wl_display *>(wl_proxy_create_wrapper(display));
+    wl_proxy_set_queue(reinterpret_cast<wl_proxy *>(wrapper), queue);
+    wl_registry *registry = wl_display_get_registry(wrapper);
+    wl_proxy_wrapper_destroy(wrapper);
+    wl_registry_add_listener(registry, &RegistryListener, &m_idleManager);
+    wl_display_roundtrip_queue(display, queue);
+    wl_registry_destroy(registry);
+    // El gestor no recibe eventos: puede quedarse en la cola de siempre
+    if (m_idleManager)
+        wl_proxy_set_queue(static_cast<wl_proxy *>(m_idleManager), nullptr);
+    wl_event_queue_destroy(queue);
+    if (!m_idleManager)
+        qInfo("Pantalla encendida: el compositor no trae idle-inhibit; se pide por D-Bus");
+    return m_idleManager != nullptr;
+}
+
+// Un inhibidor por ventana que lo pide ahora; los de las demás se quitan
+void ScreenAwake::syncWayland()
+{
+    if (!m_idleManager)
+        return;
+    for (auto it = m_inhibitors.begin(); it != m_inhibitors.end();) {
+        if (m_owners.contains(it.key())) {
+            ++it;
+        } else {
+            zwp_idle_inhibitor_v1_destroy(static_cast<zwp_idle_inhibitor_v1 *>(it.value()));
+            it = m_inhibitors.erase(it);
+        }
+    }
+    for (const QPointer<QObject> &owner : std::as_const(m_owners)) {
+        auto *window = qobject_cast<QWindow *>(owner.data());
+        if (!window || m_inhibitors.contains(window))
+            continue;
+        auto *surface = static_cast<wl_surface *>(
+            qGuiApp->platformNativeInterface()->nativeResourceForWindow(QByteArrayLiteral("surface"), window));
+        if (!surface)
+            continue;
+        m_inhibitors.insert(window, zwp_idle_inhibit_manager_v1_create_inhibitor(
+                                        static_cast<zwp_idle_inhibit_manager_v1 *>(m_idleManager), surface));
+    }
+}
+#else
+bool ScreenAwake::waylandAvailable() { return false; }
+void ScreenAwake::syncWayland() {}
+#endif
 
 void ScreenAwake::hold(QObject *owner, bool on)
 {
@@ -64,10 +145,15 @@ void ScreenAwake::update()
 {
     m_owners.removeAll(nullptr);
     const bool wanted = !m_owners.isEmpty();
+    // Wayland: va por ventana, así que se repasa aunque el total no cambie
+    const bool wayland = waylandAvailable();
+    if (wayland)
+        syncWayland();
     if (wanted == m_active)
         return;
     m_active = wanted;
-    setSystem(wanted);
+    if (!wayland)
+        setSystem(wanted);
     emit activeChanged();
 }
 

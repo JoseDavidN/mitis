@@ -5,6 +5,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+> Mitis, con notificaciones que llegan y una interfaz más clara
+
+### Añadido
+
+- Aviso de micrófono y cámara en la pestaña del borde inferior (la que lleva el título de la página): un icono rojo mientras alguna página los usa, o apagado si están abiertos pero silenciados. En Linux con Wayland el aviso del icono de la ventana no se veía.
+
+### Cambiado
+
+- Mitis deja de ser una versión de prueba: ya no lleva la etiqueta «Beta» en la barra de título, en el nombre de la ventana ni en el instalador.
+- El campo de dirección muestra ahora el nombre del sitio en el que estás (por ejemplo «es.wikipedia.org») en vez del título de la página. Así no te puede engañar una página que se ponga el título de otra, como el de tu banco. El título sigue en la pestaña del borde inferior.
+- La pestaña del borde inferior, la que queda cuando se ocultan los controles, es un poco más grande y crece con el tamaño que elijas para los controles en Configuración → Apariencia.
+- Los botones y el campo de dirección de abajo llevan un borde fino que los separa de la página, sobre todo en páginas claras.
+- En la lista de pestañas, las pestañas nuevas y las páginas sin icono llevan uno propio para que la lista quede alineada, y los títulos se ven más largos: los botones que no se ven ya no les quitan sitio.
+- El menú de opciones ya no corta sus textos: «Ventana con otro perfil» y «Ventana privada».
+- En Configuración, la lista de secciones de la izquierda usa todo el alto y se ven todas a la vez si caben.
+- En Configuración, cada opción se explica en una línea; si quieres saber más, pulsa «Más información» debajo.
+
+### Corregido
+
+- Las notificaciones de los sitios que las mandan desde su servidor (YouTube, correo, mensajería, redes sociales) no llegaban nunca en Mitis: solo salían las de las páginas que avisan mientras las tienes abiertas. Ahora llegan como notificaciones del sistema, también con la página cerrada, mientras Mitis siga abierto. En los sitios donde ya habías permitido las notificaciones, entra una vez para que vuelvan a activarse. En las ventanas privadas siguen sin existir.
+- En Linux con Wayland, al pulsar una notificación Mitis pide pasar al frente con la pestaña del sitio (antes el escritorio lo ignoraba). Según cómo tengas configurado el escritorio, la ventana pasa delante o queda marcada para que la veas.
+- En Linux con Wayland, lo mismo al abrir un enlace desde otra aplicación con Mitis ya abierto: Mitis pide pasar al frente con la página nueva.
+- En Hyprland, Sway y otros escritorios parecidos, la pantalla ya no se apaga ni se bloquea mientras ves un vídeo: antes solo funcionaba en escritorios como GNOME o KDE. Vale mientras la ventana de Mitis esté a la vista; al pausar o cambiar de espacio, la pantalla vuelve a apagarse como siempre.
+- En Linux, si usas «qt6ct» para dar tema a tus aplicaciones, al subir o guardar un archivo Mitis abría una ventana blanca distinta a las del resto del equipo. Ahora abre el selector de archivos de tu escritorio.
+
+## [0.24.0] - 2026-11-13
+
 > Mitis, con menos anuncios
 
 ### Añadido

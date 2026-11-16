@@ -148,11 +148,9 @@ jobs:
       - name: Versión
         id: version
         shell: bash
-        # Con el sufijo de la etapa (MITIS_VERSION_SUFFIX: 0.5.0-beta)
         run: |
           version=$(sed -n '/^project(Mitis/,/)/s/^ *VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          sufijo=$(sed -n 's/^set(MITIS_VERSION_SUFFIX "\([^"]*\)".*/\1/p' CMakeLists.txt)
-          echo "valor=$version$sufijo" >> "$GITHUB_OUTPUT"
+          echo "valor=$version" >> "$GITHUB_OUTPUT"
 
       - name: Compilar Mitis
         run: |
@@ -161,7 +159,7 @@ jobs:
 
       - name: Compilar el instalador
         run: |
-          # Entre comillas: PowerShell parte «-DX=0.5.0-beta» por el punto
+          # Entre comillas: PowerShell parte «-DX=0.25.0» por el punto
           cmake -S installer -B build-instalador -G Ninja -DCMAKE_BUILD_TYPE=Release "-DMITIS_VERSION=${{ steps.version.outputs.valor }}"
           cmake --build build-instalador
 

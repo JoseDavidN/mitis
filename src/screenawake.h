@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QHash>
 #include <QPointer>
 #include <QList>
 #include <QtQml/qqmlregistration.h>
@@ -12,8 +13,11 @@ class QJSEngine;
 // la bloquee por inactividad (en Linux, hypridle, swayidle, GNOME, KDE…).
 // Cada ventana pide con hold() mientras su pestaña visible reproduce un vídeo
 // (Main.qml); se pide al sistema mientras alguna lo necesite.
-//  · Linux: org.freedesktop.ScreenSaver.Inhibit por D-Bus (el escritorio
-//    lo suelta solo si Mitis se cierra de golpe).
+//  · Linux en Wayland: protocolo idle-inhibit sobre la ventana que lo pide
+//    (Hyprland, Sway, niri, KDE…): vale mientras esa ventana se ve, así que
+//    con Mitis en otro espacio la pantalla sí se apaga.
+//  · Linux, lo demás (X11, GNOME): org.freedesktop.ScreenSaver.Inhibit por
+//    D-Bus (el escritorio lo suelta solo si Mitis se cierra de golpe).
 //  · Windows: SetThreadExecutionState (pantalla y equipo encendidos).
 //  · macOS: aserción de IOKit (PreventUserIdleDisplaySleep).
 // En QML es el singleton `ScreenAwake` del módulo Mitis.Core.
@@ -43,6 +47,10 @@ private:
     explicit ScreenAwake(QObject *parent = nullptr);
     void update();
     void setSystem(bool on);
+    // Wayland: un inhibidor por ventana que lo pide. false si el compositor
+    // no trae el protocolo (entonces, D-Bus)
+    bool waylandAvailable();
+    void syncWayland();
 
     QList<QPointer<QObject>> m_owners;
     bool m_active = false;
@@ -51,4 +59,9 @@ private:
     // Linux: Inhibit pedido y aún sin respuesta (al llegar, si ya no hace
     // falta, se suelta)
     bool m_waiting = false;
+    // Wayland: gestor del protocolo (zwp_idle_inhibit_manager_v1) y los
+    // inhibidores (zwp_idle_inhibitor_v1) de cada ventana
+    void *m_idleManager = nullptr;
+    bool m_idleChecked = false;
+    QHash<QObject *, void *> m_inhibitors;
 };

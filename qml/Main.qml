@@ -25,7 +25,6 @@ Window {
     color: Colors.bgBase
     title: (currentView && currentView.title ? currentView.title + " — " : "")
            + (privateMode ? "Mitis (ventana privada)" : "Mitis")
-           + (Qt.application.version.indexOf("beta") >= 0 ? " Beta" : "")
 
     // Ventana privada: perfil sin disco, sin historial ni sesión guardada
     property bool privateMode: false
@@ -143,7 +142,7 @@ Window {
     onYChanged: geometrySaver.restart()
     onWidthChanged: geometrySaver.restart()
     onHeightChanged: geometrySaver.restart()
-    onVisibilityChanged: {
+    onVisibilityChanged: () => {
         geometrySaver.restart()
         win.applyCorners()
         if (visibility === Window.Windowed || visibility === Window.Maximized)
@@ -2146,6 +2145,8 @@ Window {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         title: bottomBar.pageTitle
+        microphone: CaptureIndicator.microphone
+        camera: CaptureIndicator.camera
         visible: opacity > 0
         opacity: !win.controlsShown && !win.immersive && !win.settingsOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }

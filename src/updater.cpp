@@ -165,7 +165,7 @@ void Updater::check()
             emit changed();
             return;
         }
-        // version.txt: una clave por línea («version=0.8.2-beta»)
+        // version.txt: una clave por línea («version=0.25.0»)
         m_manifest.clear();
         const QStringList lines = QString::fromUtf8(reply->read(64 * 1024)).split(QLatin1Char('\n'));
         for (const QString &line : lines) {
@@ -358,7 +358,8 @@ QVariantMap Updater::takeReleaseNotes(bool updated)
         return {};
     const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n');
 
-    // La sección de esta versión («## [0.9.1] - fecha», sin la etapa -beta)
+    // La sección de esta versión («## [0.9.1] - fecha», sin el sufijo -beta
+    // de las versiones hasta la 0.24.0)
     // o, en una compilación sin publicar, «## [Sin publicar]»
     const auto find = [&lines](const QString &name) {
         const QString heading = QStringLiteral("## [") + name + u']';
@@ -421,7 +422,7 @@ int Updater::compareVersions(const QString &a, const QString &b)
         if (na != nb)
             return na < nb ? -1 : 1;
     }
-    // Con los mismos números, la beta va antes que la final
+    // Con los mismos números, la beta (versiones hasta la 0.24.0) va antes que la final
     const bool pa = !ma.captured(4).isEmpty();
     const bool pb = !mb.captured(4).isEmpty();
     if (pa != pb)

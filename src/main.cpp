@@ -134,11 +134,16 @@ void setupChromiumFlags()
 // portal (xdg-desktop-portal) en los gestores en mosaico (Hyprland, Sway…):
 // sin GNOME ni KDE, Qt abriría su propio diálogo, distinto del resto del
 // equipo. Si no hay portal, Qt vuelve a su diálogo. Antes de crear la
-// aplicación; un QT_QPA_PLATFORMTHEME del usuario manda
+// aplicación; un QT_QPA_PLATFORMTHEME del usuario manda, salvo qt6ct y qt5ct
+// (lo habitual en Hyprland para dar tema a las aplicaciones de Qt): solo dan
+// diálogos a las aplicaciones con widgets, y Mitis, que no los usa, se
+// quedaba con el diálogo blanco de Qt aunque en qt6ct se eligiera el portal.
+// De su tema Mitis no usa nada más (colores, letra e iconos son propios)
 void setupDesktopPortal()
 {
 #ifdef Q_OS_LINUX
-    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORMTHEME") && EngineBridge::tilingDesktop())
+    const QByteArray theme = qgetenv("QT_QPA_PLATFORMTHEME");
+    if ((theme.isEmpty() && EngineBridge::tilingDesktop()) || theme == "qt6ct" || theme == "qt5ct")
         qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
 #endif
 }
@@ -174,6 +179,8 @@ int main(int argc, char *argv[])
     // WebEngine debe inicializarse antes de crear la aplicación
     QtWebEngineQuick::initialize();
     setupDesktopPortal();
+    // Wayland: Qt gasta el permiso de activación al crear la aplicación
+    Links::keepActivationToken();
 
     QGuiApplication app(argc, argv);
     // Nombre y organización ya los puso Profiles::select (según el perfil)

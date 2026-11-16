@@ -275,9 +275,7 @@ void dibujar(HDC hdc, int ancho, int alto)
         LinearGradientBrush marca(logo, Brand1, Brand2, LinearGradientModeForwardDiagonal);
         g.FillEllipse(&marca, logo);
     }
-    // «Mitis Beta» mientras la versión sea beta (0.5.0-beta)
-    const bool beta = std::string(MITIS_VERSION).find("beta") != std::string::npos;
-    texto(g, beta ? L"Mitis Beta" : L"Mitis", rectangulo(0, 118, Ancho, 40), 28, FontStyleBold, Ink);
+    texto(g, L"Mitis", rectangulo(0, 118, Ancho, 40), 28, FontStyleBold, Ink);
 
     if (estado.fase == Fase::Pregunta) {
         // Qué hay instalado y qué se puede hacer, antes de tocar nada
