@@ -91,14 +91,25 @@ FocusScope {
                 spacing: Theme.spacing
                 visible: root.title !== ""
 
-                Icon {
+                // El icono, en un círculo como los botones del carril
+                Rectangle {
+                    id: iconBox
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.iconName !== ""
-                    name: root.iconName
-                    color: root.danger ? Colors.danger : Colors.brandLight1
+                    width: Theme.dialogIconBox
+                    height: Theme.dialogIconBox
+                    radius: width / 2
+                    color: Colors.tintActive
+
+                    Icon {
+                        anchors.centerIn: parent
+                        name: root.iconName
+                        color: root.danger ? Colors.danger : Colors.brandLight1
+                    }
                 }
                 Text {
-                    width: parent.width - (root.iconName !== "" ? Theme.iconSize + parent.spacing : 0)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - (root.iconName !== "" ? iconBox.width + parent.spacing : 0)
                     text: root.title
                     color: root.danger ? Colors.danger : Colors.ink
                     font.pixelSize: Theme.fontSizeTitle

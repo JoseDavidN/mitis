@@ -241,8 +241,12 @@ QtObject {
     readonly property int faviconSize: 16
     readonly property int spacing: 8
     readonly property int margin: 12
-    readonly property int radius: 12
-    readonly property int radiusSmall: 8
+    // Paneles, listas y tarjetas; y lo que va dentro de ellos (filas, campos):
+    // radios que casan con la cápsula del carril lateral
+    readonly property int radius: 16
+    readonly property int radiusSmall: 10
+    // Círculo del icono de un diálogo (PageDialog), como un botón del carril
+    readonly property int dialogIconBox: 32
     readonly property int progressHeight: 2
     readonly property int markerWidth: 3
     readonly property int resizeGrip: 6
@@ -425,16 +429,18 @@ QtObject {
     readonly property int mediaTabLength: 128
     readonly property real mediaTabCurve: 0.26
     readonly property real mediaTabOvershoot: 1.6
-    // Esenciales: como mucho 4 (Ctrl+1…4); su pestaña del borde izquierdo
-    // (EssentialsTab) tiene la forma y las medidas de la del reproductor.
-    // Botones del panel (EssentialsPopup): rectángulos redondeados con el
-    // icono de la página
+    // Esenciales: como mucho 4 (Ctrl+Mayús+1…4); van arriba en el carril lateral
     readonly property int essentialsMax: 4
-    readonly property int essentialButtonWidth: 52
-    readonly property int essentialButtonHeight: 40
-    // ✕ de quitar, en la esquina del botón
-    readonly property int essentialRemoveSize: 18
-    readonly property int essentialRemoveIconSize: 10
+    // Carril lateral (SideRail): margen interior de la cápsula, separación
+    // entre sus botones, ancho de sus separadores, ✕ de la esquina de un
+    // icono (cerrar la pestaña o quitar la esencial) y cuánto hay que dejar
+    // el ratón quieto encima para que salga
+    readonly property int railPadding: 6
+    readonly property int railSpacing: 4
+    readonly property int railSeparatorWidth: 20
+    readonly property int railCloseSize: 16
+    readonly property int railCloseIconSize: 9
+    readonly property int railCloseDelay: 500
     readonly property int mediaPlayerWidth: 272
     readonly property int mediaThumbSize: 44
     readonly property int mediaButtonSize: 30
@@ -481,10 +487,8 @@ QtObject {
     // los controles de tamaño normal: crece con controlsScales como ellos
     readonly property int controlsTabHeight: 26
     readonly property int controlsTabMaxWidth: 320
-    // Ancho de cada lado curvo de la pestaña (relieve del borde) y cuánto se
-    // tensa su curva (0,5: S simétrica; más, más redondeada arriba y abajo)
-    readonly property int controlsTabSlope: 34
-    readonly property real controlsTabCurve: 0.55
+    // Separación entre esa cápsula y el borde inferior de la ventana
+    readonly property int controlsTabMargin: 6
 
     // ── Tipografía ───────────────────────────────────────────────────
     readonly property int fontSizeHeading: 24

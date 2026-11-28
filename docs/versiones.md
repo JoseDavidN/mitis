@@ -40,10 +40,11 @@ Historial con este esquema (ver [CHANGELOG.md](../CHANGELOG.md)):
 | 0.22.0 | Compartir pantalla propio en Wayland, proxy y DNS cifrado sin reiniciar, «Reiniciar ahora», vídeos de YouTube en H.264, corrige la caída tras cerrar la pestaña que abrió una ventana | `9c997c1` |
 | 0.23.0 | Perfiles (un Mitis por perfil), atajos a las pestañas, notificaciones desde el arranque, llaves de acceso propias y con el móvil en Linux | `a75a089` |
 | 0.24.0 | Menos anuncios (scriptlets de uBlock, sobre todo en YouTube), recargar sin caché, suspender primero las pestañas que más ocupan | `0af73d8` |
+| 0.25.0 | Notificaciones push, Wayland en Hyprland (pasar al frente, pantalla encendida, aviso de micrófono y cámara), qt6ct, repaso de la interfaz y fin de la beta | `640c909` |
 
 Las fases 0–2 van juntas en 0.2.0 porque entraron en un solo commit. Esas versiones no tienen etiqueta ni release: son anteriores al workflow de publicación. Si se quieren marcar, basta con etiquetas ligeras (`git tag v0.4.0 d6cfa89`); al subirlas no se publica nada porque esos commits no tienen `.github/workflows/`.
 
-**Versión actual: 0.25.0** (en desarrollo; la 0.24.0 ya tiene commit y se da por publicada). Notificaciones push (el servicio del motor estaba apagado), Wayland (pasar al frente al pulsar una notificación o abrir un enlace, pantalla encendida con idle-inhibit, aviso de micrófono y cámara en la pestaña inferior), selector de archivos del escritorio con qt6ct y repaso de la interfaz (dominio en el campo de dirección, pestaña inferior según el tamaño de los controles, borde de los controles, lista de pestañas, menú de opciones, Configuración más corta). Trae cambios visibles: sube MENOR. Se publica al subir la etiqueta `v0.25.0`.
+**Versión actual: 0.26.0** (en desarrollo; la 0.25.0 ya tiene commit y se da por publicada). Interfaz nueva: carril lateral (`SideRail`) con esenciales, pestañas, navegación, marcadores y opciones; abajo solo el campo de dirección; sin reproductor propio en Linux. Trae cambios visibles: sube MENOR. Se publica al subir la etiqueta `v0.26.0`.
 
 **Regla:** una versión con commit ya está desplegada. Lo siguiente que se haga va en una versión nueva, subida según lo que traiga (MENOR con funciones nuevas, PARCHE con solo correcciones), y su sección del CHANGELOG se escribe en lenguaje claro para quien no sabe de tecnología: es lo que se ve en la pestaña de novedades.
 

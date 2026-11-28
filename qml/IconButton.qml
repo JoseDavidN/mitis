@@ -14,6 +14,8 @@ Item {
     property string tooltip: ""
     property string shortcut: ""
     property bool tooltipBelow: false
+    // A la derecha del botón (carril lateral)
+    property bool tooltipBeside: false
     property bool danger: false
     property bool flat: false
     // Encendido (p. ej. la página actual ya está en marcadores): icono en brandLight1
@@ -120,6 +122,7 @@ Item {
         text: root.tooltip
         shortcut: root.shortcut
         below: root.tooltipBelow
+        beside: root.tooltipBeside
         visible: root.tooltip !== "" && root.hovered && !root.pressed
     }
 

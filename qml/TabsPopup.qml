@@ -6,7 +6,7 @@ import Mitis.Core
 // Lista desplegable de pestañas abiertas: favicon, título y botones de fijar,
 // sonido y cerrar. Las suspendidas (para ahorrar memoria) salen atenuadas y
 // con una luna. Las fijadas van arriba, separadas del resto. Las esenciales
-// no salen (tienen su panel, EssentialsPopup); cada fila puede pasar a serlo.
+// no salen (van arriba en el carril lateral, SideRail); cada fila puede pasar a serlo.
 // Las filas se reordenan arrastrándolas, cada una dentro de su grupo.
 // Arriba, un campo filtra las pestañas por título o dirección.
 Popup {

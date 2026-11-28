@@ -1,8 +1,8 @@
 import QtQuick
 import Mitis.Core
 
-// Aviso arriba en el centro, hasta cerrarlo: tarjeta con el estilo de los
-// controles, icono, texto, botones propios (hijos) y la ✕. Lo usan el de
+// Aviso arriba en el centro, hasta cerrarlo: cápsula con el estilo de los
+// controles (como el campo de dirección), icono, texto, botones propios (hijos) y la ✕. Lo usan el de
 // cierre inesperado (CrashReports) y el de versión nueva (Updates).
 Item {
     id: root
@@ -15,7 +15,7 @@ Item {
 
     signal closed()
 
-    implicitWidth: row.implicitWidth + 2 * Theme.margin
+    implicitWidth: row.implicitWidth + 2 * Theme.margin + Theme.spacing
     implicitHeight: row.implicitHeight + Theme.margin
 
     visible: opacity > 0
@@ -24,7 +24,9 @@ Item {
 
     Surface {
         anchors.fill: parent
-        radius: Theme.radius
+        radius: height / 2
+        border.width: 1
+        border.color: Colors.hairline
         fillStart: Colors.controlsStart
         fillEnd: Colors.controlsEnd
     }

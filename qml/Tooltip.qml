@@ -11,12 +11,15 @@ ToolTip {
     property string shortcut: ""
     // Debajo del control en lugar de encima (barra de título)
     property bool below: false
+    // A la derecha del control, centrado con él (botones del carril lateral)
+    property bool beside: false
 
     delay: Theme.tooltipDelay
     // Siempre en una línea: el ancho es el del contenido, nunca menos
     width: implicitWidth
-    x: (parent.width - width) / 2
-    y: below ? parent.height + Theme.spacing : -height - Theme.spacing
+    x: beside ? parent.width + Theme.railPadding + Theme.spacing : (parent.width - width) / 2
+    y: beside ? (parent.height - height) / 2
+              : below ? parent.height + Theme.spacing : -height - Theme.spacing
     // Nunca se sale de la ventana
     margins: Theme.spacing
     leftPadding: Theme.tooltipPaddingX
@@ -26,8 +29,10 @@ ToolTip {
     font.pixelSize: Theme.fontSizeSmall
 
     background: Surface {
-        radius: Theme.radiusSmall
+        radius: height / 2
         fill: Colors.surfacePopup
+        border.width: 1
+        border.color: Colors.hairline
     }
 
     contentItem: Row {

@@ -44,6 +44,8 @@ Item {
     Surface {
         anchors.fill: parent
         radius: height / 2
+        border.width: 1
+        border.color: Colors.hairline
         fillStart: Colors.controlsStart
         fillEnd: Colors.controlsEnd
     }

@@ -5,6 +5,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+> Mitis, con las pestañas a un lado
+
+### Añadido
+
+- Carril lateral: una cápsula a la izquierda de la ventana con tus pestañas esenciales arriba, el icono de cada pestaña abierta, el botón de nueva pestaña, atrás, adelante y recargar, y los marcadores y las opciones. Pulsa un icono para ir a esa pestaña; deja el ratón quieto encima y aparece una ✕ para cerrarla (o para quitarla de esenciales); con el botón central del ratón también se cierra. Con el botón derecho, o con Ctrl+Mayús+A, se abre la lista completa de pestañas, con el buscador y los botones de fijar y silenciar.
+
+### Cambiado
+
+- Abajo queda solo el campo de dirección, centrado. Los botones que lo acompañaban están ahora en el carril lateral, y los dos se ocultan y vuelven juntos, como antes: pulsando la pestaña del borde inferior.
+- Las pestañas esenciales ya no tienen su propia pestaña en el borde izquierdo: están siempre a la vista, arriba en el carril.
+- Las listas de marcadores, opciones, historial y descargas se abren a la derecha del carril.
+- Todo lo que flota sobre la página tiene ahora el mismo aspecto que el carril: listas, menús, avisos, ventanas de permisos y de preguntas de las páginas, la búsqueda en la página y el indicador de zoom llevan esquinas más redondeadas y un borde fino que los separa de la página.
+- Con los controles ocultos, la pestaña del borde inferior es ahora una cápsula pequeña con el título de la página, que flota como el campo de dirección. Se usa igual: al pulsarla, vuelven los controles.
+- Los avisos de arriba (por ejemplo, el de un cierre inesperado) son una cápsula, y las ventanas de aviso llevan su icono dentro de un círculo.
+- Las etiquetas de ayuda de los botones del carril salen a su derecha, sin tapar los demás botones.
+- En Linux ya no aparece el reproductor del borde derecho: los controles de música y vídeo son los de tu escritorio, que Mitis ya alimentaba. En Windows y macOS sigue igual.
+
+## [0.25.0] - 2026-11-16
+
 > Mitis, con notificaciones que llegan y una interfaz más clara
 
 ### Añadido

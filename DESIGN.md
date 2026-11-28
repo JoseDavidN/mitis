@@ -75,7 +75,7 @@ Los fondos de la interfaz usan siempre **tonos oscuros** de la marca. El degrada
 
 ### Sombras
 
-**Mitis no usa sombras ni bordes en sus superficies.** Controles, botones, campos, listas, tooltips, avisos y tarjetas se separan de la página solo por su relleno (`Surface`, sin borde); el hover se marca con tinte y escala, no con borde ni halo. El único borde de un control es el anillo de foco (`focusRing`) del campo de dirección y de buscar en la página mientras se escribe (el buscador de la nueva pestaña no lo lleva). Los `hairline*` quedan para separadores y detalles pequeños (casillas, interruptores, chips).
+**Mitis no usa sombras.** Todo lo que flota sobre la página (carril lateral, campo de dirección, cápsula inferior, buscar en la página, zoom, avisos, tooltips, listas desplegables y diálogos) se separa de ella con su relleno y un **borde fino de 1 px `hairline`**; el hover se marca con tinte y escala, no con halo. El anillo de foco (`focusRing`) sustituye a ese borde en el campo de dirección y en buscar en la página mientras se escribe (el buscador de la nueva pestaña no lo lleva). Lo que va dentro de una página propia o de un panel (tarjetas de Configuración, filas, botones planos) no lleva borde. Los demás `hairline*` quedan para separadores y detalles pequeños (casillas, interruptores, chips).
 
 ### Tinta (texto e iconos)
 
@@ -152,7 +152,7 @@ Herramientas de desarrollo: `devtoolsTitleBarHeight` (44) barra de la ventana, `
 
 Pantalla completa: `fullscreenRevealEdge` (4) franja del borde inferior que muestra los controles en F11, `fullscreenHintHold` (3 s) lo que se queda el aviso «Pulsa Esc/F11 para salir».
 
-Radios: `radius` (12) para listas y paneles, `radiusSmall` (8) para filas dentro de ellos. Botones y campo de dirección son totalmente redondos (`height / 2`).
+Radios: `radius` (16) para listas, paneles, diálogos y tarjetas, `radiusSmall` (10) para filas, campos y botones dentro de ellos. Botones, campo de dirección, carril, avisos (`Notice`), tooltips y la cápsula inferior son totalmente redondos (`height / 2`).
 
 ---
 
@@ -163,10 +163,9 @@ Window (bgBase, sin marco)
 ├── TitleBar      30 px · degradado oscuro titleBarStart → titleBarEnd · separador hairlineSoft
 │                 logo (degradado de marca) + "Mitis" (inkSoft) · minimizar / maximizar / cerrar
 ├── páginas       WebEngineView, de la barra de título hasta el borde inferior
-└── BottomBar     controles sueltos flotando sobre la página, sin fondo
-                  un solo grupo centrado: [← → ⟳] · campo de dirección · [(descargas), pestañas, marcadores, opciones]
-                  los botones van pegados al campo y se mueven con él al crecer o encogerse
-                  un solo degradado controlsStart → controlsEnd repartido entre todos
+├── SideRail      cápsula vertical flotando en el borde izquierdo, centrada en vertical
+│                 [esenciales] ─ [pestañas… +] ─ [← → ⟳] ─ [(descargas) marcadores opciones (actualizar)]
+└── BottomBar     solo el campo de dirección, centrado, flotando sobre la página, sin fondo
 ```
 
 ---
@@ -222,7 +221,7 @@ Window (bgBase, sin marco)
 | `devtools`, `inspect` | `code-xml`, `scan-search` | Ventana de herramientas de desarrollo (etiqueta «DevTools») y sección «Desarrollo» de Configuración; «Inspeccionar» del menú contextual |
 
 ### `IconButton` — botón flotante
-- Relleno por defecto: el degradado `controlsStart → controlsEnd` (los tonos de Configuración), también en los botones sueltos (cerrar Configuración, fondo de la nueva pestaña…). La barra inferior le pasa a cada uno su tramo del degradado compartido.
+- Relleno por defecto: el degradado `controlsStart → controlsEnd` (los tonos de Configuración), también en los botones sueltos (cerrar Configuración, fondo de la nueva pestaña…).
 - `icon` (nombre de `assets/icons/`, tamaño `iconSize`) o, si no, `glyph` (texto corto: «−» y «+» de las copias al imprimir) en `fontSizeIcon` (12) y `fontWeightIcon` (ExtraBold, redondeado en Nunito), centrado por la forma de los caracteres (`TextMetrics.tightBoundingRect`), no por su caja.
 - Círculo de `buttonSize`, relleno degradado `fillStart → fillEnd` (por defecto `surfaceFloat` plano), sin borde.
 - Hover: tinte `tintHover`, escala `hoverScale`, icono `ink`.
@@ -232,9 +231,9 @@ Window (bgBase, sin marco)
 - Desactivado: icono `inkDisabled`.
 
 ### `Tooltip` — qué hace un control
-- Fondo `surfacePopup`, sin borde, radio `radiusSmall`, relleno `tooltipPaddingX` × `tooltipPaddingY`, texto `fontSizeSmall`.
+- Cápsula: fondo `surfacePopup`, borde de 1 px `hairline`, radio de medio alto, relleno `tooltipPaddingX` × `tooltipPaddingY`, texto `fontSizeSmall`.
 - Dos partes: la acción en `ink` y, si tiene, el atajo en `inkMuted` (`Atrás  Alt+←`).
-- Siempre en una sola línea. Aparece tras `tooltipDelay` (1 s), con fundido `durationFast`; se oculta al pulsar. Encima del control; debajo en la barra de título (`below`). Nunca se sale de la ventana.
+- Siempre en una sola línea. Aparece tras `tooltipDelay` (1 s), con fundido `durationFast`; se oculta al pulsar. Encima del control; debajo en la barra de título (`below`); a la derecha, centrado con el botón, en el carril lateral (`beside`; `IconButton.tooltipBeside`). Nunca se sale de la ventana.
 - **Todo botón de solo icono lleva tooltip.** En `IconButton`: `tooltip`, `shortcut` y `tooltipBelow`. El texto es un verbo o sustantivo corto en español; el atajo, el mismo que define `Main.qml`.
 
 ### `FindBar` — buscar en la página
@@ -283,7 +282,7 @@ Window (bgBase, sin marco)
 
 ### `ControlsTab` — controles inferiores ocultos
 - Los controles inferiores se ocultan solos `controlsHold` (1 s) después de dejar de usarlos (ratón encima, escribiendo en la dirección o con una lista suya abierta los mantiene), con el fundido y desplazamiento de la pantalla completa. Al abrir Mitis se ven y se ocultan al segundo. No vuelven al pasar por el borde inferior ni al desplazar la página. En la página de nueva pestaña no se ocultan (no hay página que tapar).
-- Ocultos, en el centro del borde inferior queda un **relieve** que sale del borde, de `controlsTabHeight` de alto y, en su parte plana, como mucho `controlsTabMaxWidth`, todo multiplicado por el factor del tamaño de los controles (`controlsScales[Settings.controlsSize]`, como los botones), igual que su letra (`fontSize`) y el aviso de micrófono: cada lado es una curva en S de `controlsTabSlope` de ancho (tensión `controlsTabCurve`), horizontal abajo, donde se funde con el borde, y horizontal arriba; sin borde, con el degradado de los controles (`SurfaceShape`, que también lleva el vidrio): el título de la página en `fontSize` `inkSecondary` (`ink` al pasar, con cursor de mano). **Al pulsarla**, los controles vuelven (pasar el ratón no basta: así no salen sin querer al acercarse al borde) y se ocultan de nuevo `controlsHold` después de dejar de usarlos. No en pantalla completa ni con Configuración.
+- Ocultos, en el centro del borde inferior queda una **cápsula pequeña** que flota a `controlsTabMargin` del borde, de `controlsTabHeight` de alto y como mucho `controlsTabMaxWidth` de ancho, todo multiplicado por el factor del tamaño de los controles (`controlsScales[Settings.controlsSize]`), igual que su letra (`fontSize`) y el aviso de micrófono: `Surface` con el degradado de los controles, borde de 1 px `hairline` y radio de medio alto, como el campo de dirección en pequeño; dentro, el título de la página en `fontSize` `inkSecondary` (`ink` al pasar, con cursor de mano). **Al pulsarla**, el campo de dirección y el carril vuelven (pasar el ratón no basta: así no salen sin querer al acercarse al borde) y se ocultan de nuevo `controlsHold` después de dejar de usarlos. No en pantalla completa ni con Configuración.
 
 ### Aviso de micrófono y cámara (icono de la ventana)
 - Lo dibuja `CaptureIndicator` (C++), no QML: el icono de Mitis con un círculo rojo (`dangerStrong` de Nocturno, fijo en todos los temas) abajo a la derecha, del 62 % del icono, con el símbolo blanco `microphone`, `camera` o `camera-microphone` (desde 20 px; a 16 px solo el círculo).
@@ -293,17 +292,19 @@ Window (bgBase, sin marco)
 
 ### `MediaTab` y `MediaPlayerPopup` — reproductor
 - Solo para contenido para escuchar o ver (música, vídeos, streaming). Las llamadas y reuniones no lo usan: una página con cámara, micrófono o pantalla capturándose, o con una conexión WebRTC que recibe audio o vídeo, no informa de nada (`media.js`), y una pestaña que empieza a sonar solo se lleva el reproductor si tiene algo que reproducir.
+- **No en Linux:** el escritorio ya tiene sus controles multimedia (el motor los publica por MPRIS) y Mitis no enseña los suyos. Lo que sigue vale para Windows y macOS.
 - **Pestaña (`MediaTab`):** mientras algo suena en otra pestaña (no en la que suena, que ya tiene su reproductor, ni con Configuración abierta), una **cúpula pequeña en el borde derecho, encima del sitio del gesto de adelante** (su borde inferior a `2 × margin` del de `SwipeIndicator`, que va centrado, para que sus curvas no se junten en el borde; en una ventana baja, no por encima de `titleBarHeight + margin`), como la del gesto pero más corta: `SurfaceShape` con el degradado de la marca (`brand1 → brand2`: se distingue de los controles, que en Nocturno casi no se veían), sale `mediaTabDepth` (26) del borde y mide `mediaTabLength` (128) de largo, alargada en vertical, con la curva `mediaTabCurve`. Solo lleva el icono: el favicon de la plataforma (o `music` en `onBrand`), de `iconSize`, centrado en lo que ha salido; en pausa, al 55 %. **Al aparecer** sale del borde con un rebote suave (`durationSlow`, `OutBack` con `mediaTabOvershoot`) y el icono crece y se funde con ella; al irse vuelve a entrar (`InCubic`). Al pasar el ratón (o con el reproductor desplegado) sale hasta `mediaTabHoverDepth` (32). Solo anima al cambiar: quieta no redibuja nada. Se oculta en pantalla completa, y el reproductor desplegado se cierra con ella. Solo la cúpula responde al ratón.
 - **Reproductor desplegado (`MediaPlayerPopup`, LazyPopup), compacto y sin barra de progreso:** al pulsar la pestaña, una lista desplegable a su izquierda (a `spacing`), centrada con ella, de `mediaPlayerWidth` (272), fondo `PopupBackground`, padding `margin`, filas separadas `margin`, fundido al abrir (`durationFast`).
   - Arriba: **miniatura** de `mediaThumbSize` (44) con `radiusSmall` (la carátula de la Media Session o la portada del vídeo, escalada para cubrir el cuadrado y recortada en un `Canvas`; sin ella, degradado de marca con el favicon o `music` en `onBrand`) y, a su lado, el **título** `fontSize` DemiBold `ink` hasta dos líneas (subrayado al pasar; clic: ir a la pestaña, tooltip «Ir a la pestaña») y el artista (o el sitio) en `fontSizeSmall` `inkMuted`.
   - Abajo: a la izquierda el **tiempo** «1:23 / 3:34» en `fontSizeSmall` `inkMuted` con cifras de ancho fijo (`tnum`; en un directo, «En directo» en `danger` DemiBold), que cambia una vez por segundo solo con el panel abierto y sonando; a la derecha, separados `spacing / 2`, anterior y siguiente (`mediaButtonSize` 30, icono `mediaIconSize` 16 en `inkSecondary`, `ink` y fondo `tintHover` al pasar; al 35 % si la página no lo ofrece) y, en medio, reproducir/pausa: círculo de `mediaPlayButtonSize` (36) con el degradado de marca e icono `onBrand` de `mediaPlayIconSize` (18). Al pulsar, `pressScale`.
 
-### `EssentialsTab` y `EssentialsPopup` — esenciales
-- Hasta `essentialsMax` (4) pestañas esenciales, aparte de las fijadas: **no salen en la lista de pestañas**, solo en su panel. Al marcar una fijada como esencial deja de estar fijada.
-- **Pestaña (`EssentialsTab`):** mientras haya alguna esencial (no en pantalla completa ni con Configuración abierta), la cúpula de `MediaTab` en el **borde izquierdo, debajo del sitio del gesto de atrás** (su borde superior a `2 × margin` del de `SwipeIndicator`; en una ventana baja, no por debajo de `2 × controlHeight` del borde inferior), con el relleno de los controles (`controlsStart → controlsEnd`) y el icono `essentials` (`iconSizeSmall`) en `inkSecondary` (`ink` al pasar; `brandLight1` si se ve una esencial). Mismas medidas, rebote y salida al pasar el ratón que `MediaTab`.
-- **Panel (`EssentialsPopup`, LazyPopup):** a la derecha de la pestaña (a `spacing`), centrado con ella, fondo `PopupBackground`, padding y separación `spacing`. Una columna de botones de `essentialButtonWidth` × `essentialButtonHeight` (52 × 40), `radiusSmall`, fondo `tintSunken` (`tintHover` al pasar; la activa `tintActive` con borde de 1 px `brandLight1`), con el favicon de `iconSize` centrado (sin él, la inicial del sitio en `inkSecondary`). Tooltip a la derecha con el título y su atajo (Ctrl+1…4). Al pasar el ratón, en su esquina superior derecha, una ✕ redonda (`essentialRemoveSize` 18, icono `essentialRemoveIconSize` 10, `danger`): «Quitar de esenciales», vuelve al principio de la lista. Debajo, si cabe otra y la que se ve no lo es, un botón plano `essential-add` («Añadir esta pestaña a esenciales»).
-- En la lista de pestañas, primer botón de la fila (al pasar el ratón): `essential-add`, «Añadir a esenciales»; con 4, al 35 % y con el tooltip «Ya hay 4 esenciales».
-- Como las fijadas: no se cierran (ni con Ctrl+W ni desde la página) y no se suspenden.
+### `SideRail` — carril lateral (esenciales, pestañas, navegación)
+- Cápsula vertical de `buttonSize + 2 × railPadding` de ancho, a `floatingMargin` del borde izquierdo y centrada en vertical: `Surface` con el degradado de los controles (`controlsStart → controlsEnd`), borde de 1 px `hairline` (como el campo de dirección) y radio de medio ancho. Dentro, una columna de botones de `buttonSize` separados `railSpacing`; los grupos, con una raya de `railSeparatorWidth` × 1 en `hairlineSoft`. Todo crece con `controlsScales`.
+- **Esenciales** (hasta `essentialsMax`, arriba; el grupo y su raya no existen sin ninguna): cuadrado de `radiusSmall` con fondo `tintSunken` (`tintHover` al pasar; la que se ve, `tintActive` con borde de 1 px `brandLight1`) y el favicon de `iconSize` (sin él, la inicial del sitio en `inkSecondary`, Bold). Tooltip a la derecha con el título y su atajo (Ctrl+Mayús+1…4). No salen en la lista de pestañas; se añaden desde ella (`essential-add` en cada fila; con 4, al 35 % y «Ya hay 4 esenciales»). Como las fijadas, no se cierran ni se suspenden.
+- **Pestañas**: el mismo icono en un círculo sin fondo (`tintHover` al pasar, `tintActive` la que se ve); las suspendidas, a `suspendedOpacity`. Si no caben en el alto de la ventana, la lista se desplaza con la rueda y la que se ve queda siempre a la vista. Clic: ir a ella; clic central: cerrarla; clic derecho (también sobre «+»): la lista completa (`TabsPopup`, a la derecha del carril). Debajo, `new-tab` («Nueva pestaña», Ctrl+T).
+- **✕ de la esquina**: con el ratón `railCloseDelay` (0,5 s) quieto sobre un icono, un `IconButton` `danger` de `railCloseSize` (icono `railCloseIconSize`) en su esquina superior derecha: «Cerrar pestaña» o «Quitar de esenciales» (vuelve al principio de la lista). Las fijadas no la llevan. La espera evita cerrar sin querer al pulsar deprisa.
+- **Navegación y menús**: `IconButton` planos: atrás, adelante, recargar/detener; raya; descargas (solo con descargas de ahora, con su `ProgressRing`), marcadores (en `brandLight1` si la página lo es), opciones y, con una versión nueva, `UpdateButton`. Sus listas se abren a la derecha del carril (a `railPadding + floatingMargin` del botón), centradas con él y sin salirse de la ventana.
+- Se oculta y vuelve con el campo de dirección (fundido `durationBase` y un desplazamiento de `spacing` hacia el borde). No con Configuración ni en la pantalla completa de una página.
 
 ### `ExternalAppDialog` — abrir una aplicación del equipo
 - `PageDialog` de `dialogWidth` sobre la página de su pestaña, icono `open-link` en `brandLight1`. Título «¿Abrir Microsoft Teams?» (nombre de las aplicaciones conocidas por su esquema; si no, «¿Abrir la aplicación?»), mensaje «teams.microsoft.com quiere abrir un enlace «msteams:» en una aplicación de tu equipo.» Botones «Cancelar» y «Abrir» (principal). Esc cancela; Enter no abre.
@@ -507,15 +508,12 @@ Window (bgBase, sin marco)
   - **Protección contra rastreadores**: icono `blocker` en `ok` (activa) o `inkMuted`, si está activada en este sitio («Activada en este sitio» / «Desactivada en este sitio»; sin contador) y un `Toggle` que la quita o la pone solo en este sitio (lista «Permitidos» del bloqueador) y recarga la página. Con el bloqueador apagado en Configuración, sin interruptor.
   - Separador y acciones (`PopupAction`): «Añadir a marcadores» / «Quitar de marcadores» (Ctrl+D), «Copiar enlace» (pasa a «Enlace copiado» `siteInfoCopiedHold`), y «Ajustes del sitio» (`sites`: Configuración → Ajustes por sitio, con el sitio desplegado).
 
-### `BottomBar` — degradado compartido
-- Todos los controles (de atrás a opciones) se leen como una sola pieza de color: `controlsStart` a la izquierda, `controlsEnd` a la derecha. El degradado se reparte sobre el **ancho del grupo**, no de la ventana, así que el botón de atrás siempre lleva el tono claro (`bgGlow`) y el de opciones el oscuro (`bgMid`), con el campo grande o pequeño.
-- No se pinta un degradado grande recortado con máscara (costaría GPU): cada control recibe en `fillStart`/`fillEnd` el tramo que le corresponde según su posición, con `tone(x)`.
-- Un control nuevo en la fila debe recibir también `fillStart: root.tone(x)` y `fillEnd: root.tone(x + width)`.
-- **Tamaño** (Configuración → Apariencia, «Tamaño de los controles de abajo», `Settings.controlsSize`): Normal (las medidas de siempre), Grande o Más grande, factores de `controlsScales` (1, 1,15, 1,3). Crecen los botones (`buttonSize`), sus iconos (`iconSize`), el alto y la letra del campo de dirección (`controlHeight`, `fontSize`) y su botón del sitio e icono (`buttonSizeSmall`, `iconSizeSmall`), redondeados a píxeles enteros; no se escala la capa entera (las listas que se abren desde ellos quedarían mal colocadas). La pestaña del borde inferior (`ControlsTab`) crece con el mismo factor. Separaciones, márgenes y listas desplegables no cambian. Un control nuevo en la fila debe tomar `root.buttonSize` y `root.iconSize`.
+### `BottomBar` — campo de dirección
+- Solo el campo de dirección (`AddressBar`), centrado abajo, con el degradado de los controles (`controlsStart → controlsEnd`) y su borde `hairline`. En reposo mide lo que el nombre del sitio; al escribir crece hasta `bottomBarMaxWidth` sin llegar al carril lateral (`sideInset`).
+- **Tamaño** (Configuración → Apariencia, «Tamaño de los controles de abajo»; vale también para el carril lateral, `Settings.controlsSize`): Normal (las medidas de siempre), Grande o Más grande, factores de `controlsScales` (1, 1,15, 1,3). Crecen los botones (`buttonSize`), sus iconos (`iconSize`), el alto y la letra del campo de dirección (`controlHeight`, `fontSize`) y su botón del sitio e icono (`buttonSizeSmall`, `iconSizeSmall`), redondeados a píxeles enteros; no se escala la capa entera (las listas que se abren desde ellos quedarían mal colocadas). La pestaña del borde inferior (`ControlsTab`) crece con el mismo factor. Separaciones, márgenes y listas desplegables no cambian. Un control nuevo en la fila debe tomar `root.buttonSize` y `root.iconSize`.
 
 ### Botón de descargas y `ProgressRing`
-- `IconButton` `downloads` («Descargas») **justo antes del de pestañas**. No existe hasta que empieza una descarga y desaparece cuando el panel de la descarga actual se cierra solo (ver abajo). Recibe su tramo del degradado con `tone(x)`, como los demás.
-- Aparece y desaparece animando el **ancho de su hueco** (de 0 a `buttonSize + spacing`) con `durationBase` y `easeOut`, junto con su opacidad: el grupo, centrado, se recoloca de forma continua y el degradado se reparte de nuevo sin saltos.
+- `IconButton` `downloads` («Descargas») en el carril lateral, **justo antes del de marcadores**. No existe hasta que empieza una descarga y desaparece cuando el panel de la descarga actual se cierra solo (ver abajo). Plano, como los demás del carril, que crece para hacerle sitio.
 - Pulsarlo abre o cierra el panel de la descarga actual.
 - **Anillo de progreso** (`ProgressRing`): con el panel cerrado y la descarga en curso, un arco de `progressRingWidth` sobre el borde del botón, desde arriba en el sentido del reloj, en `brandLight1` sobre una pista `tintActive`, que avanza con el porcentaje. Sin total conocido, un arco de `progressIndeterminateSpan` gira (`durationSpin`). En pausa, el arco en `inkMuted` y quieto. Aparece con fundido (`durationBase`) y acompaña la escala del botón al pasar por encima o pulsar.
 - Se dibuja con `QtQuick.Shapes` (`PathAngleArc`; `CurveRenderer` para bordes suaves con Qt 6.6+), sin efectos de GPU ni sombras. Un trazo de `ShapePath` no admite degradado: por eso el color plano de marca.
@@ -527,7 +525,7 @@ Window (bgBase, sin marco)
 - Al final, `TextButton` `primary` «Entendido», que cierra la pestaña.
 
 ### Botón de actualizar (`UpdateButton`) y `UpdatePopup`
-- Solo con una versión nueva de Mitis (`Updates.available`), **después de Opciones** y solo en la ventana principal. Recibe su tramo del degradado con `tone(x)`, como los demás.
+- Solo con una versión nueva de Mitis (`Updates.available`), **después de Opciones**, al final del carril lateral, y solo en la ventana principal.
 - Es un `IconButton` `update` encendido (icono en `brandLight1`) dentro de un **anillo de `updateRingWidth` con el degradado de marca** `brand1 → brand2` (un círculo con el degradado detrás del botón, que asoma por el borde). El anillo acompaña la escala del botón al pasar por encima o pulsar.
 - **Pulso** para que se note: un aro de `updateRingWidth` en `brandLight1` crece de 1 a `updatePulseScale` mientras se desvanece (`updatePulseDuration`, `OutCubic`), espera `updatePulsePause` y repite. Sin sombras ni efectos de GPU.
 - Pulsarlo abre o cierra `UpdatePopup`: `Popup` hacia arriba anclado al botón (borde derecho alineado, `floatingMargin`), ancho `updatePopupWidth`, fondo `PopupBackground`, relleno `margin`, fundido `durationFast`. Título «Actualizar ahora» en `ink` DemiBold; debajo, en `fontSizeSmall` `inkMuted`, qué pasará (o el avance de la descarga, o el error en `danger`); abajo a la derecha, `TextButton` «Cancelar» (cierra el popup) y `primary` «Confirmar» (o «Reintentar»). Mientras se descarga no se cierra al pulsar fuera.
@@ -625,7 +623,7 @@ Dos modos independientes. Con cualquiera de ellos la ventana pasa a pantalla com
 2. **El degradado de marca va siempre de `brand1` a `brand2`**, en ese orden.
 3. **Nada de blur ni `MultiEffect` sobre la página.** Si una superficie necesita separarse más, sube su alfa o su borde.
 4. **Todo control que flota sobre la página lleva superficie y borde propios**, porque puede quedar sobre una web clara u oscura. Los controles sobre la interfaz (barra de título, listas) son planos.
-5. **Sin sombras.** Ni en controles, ni en listas, ni en paneles. Los controles que flotan sobre la página (botones de la barra inferior y campo de dirección) se separan de ella con un borde de 1 px `hairline`, no con sombra.
+5. **Sin sombras.** Ni en controles, ni en listas, ni en paneles. Los controles que flotan sobre la página (carril lateral y campo de dirección) se separan de ella con un borde de 1 px `hairline`, no con sombra.
 6. **Realce con tintes** (`tintHover`, `tintActive`) encima de la superficie, no cambiando el color de la superficie.
 7. **Texto de la interfaz en `ink*`**: elegir la variante por jerarquía, no por gusto.
 8. **Iconos**: siempre `Icon` (o `IconButton { icon }`), nunca caracteres Unicode. Ver *Iconos*.

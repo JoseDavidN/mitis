@@ -1179,7 +1179,7 @@ Window {
     // en la dirección o una lista suya abierta; `revealControls` los fuerza
     // (p. ej. Ctrl+L). En F11, como antes: el borde inferior los muestra.
     property bool revealControls: false
-    readonly property bool controlsInUse: revealControls || barHover.hovered || bottomBar.editing
+    readonly property bool controlsInUse: revealControls || barHover.hovered || railHover.hovered || bottomBar.editing
         || tabsPopup.opened || bookmarksPopup.opened || optionsPopup.opened || siteInfoPopup.opened
         || historyPopup.opened || downloadsPopup.opened || downloadPanel.opened || updatePopup.opened
     // A la vista fuera de F11; al abrir Mitis también (para saber dónde están)
@@ -1411,16 +1411,10 @@ Window {
         pageTitle: win.showingNewTabPage ? "Nueva pestaña"
                  : win.showingReleaseNotes ? "Novedades de Mitis"
                  : (win.currentView ? win.currentView.title : "")
-        canGoBack: win.currentView ? win.currentView.canGoBack : false
-        canGoForward: win.currentView ? win.currentView.canGoForward : false
         loading: win.currentView ? win.currentView.loading : false
         loadProgress: win.currentView ? win.currentView.loadProgress : 0
-        tabCount: tabs.count - win.essentialCount
-        bookmarked: win.currentView !== null && Bookmarks.urls.indexOf(win.currentView.url.toString()) >= 0
-        downloadsShown: downloadPanel.active
-        updateAvailable: !win.privateMode && Updates.available !== ""
-        download: downloadPanel.item
-        downloadPanelOpen: downloadPanel.visible
+        // Al escribir no llega hasta el carril lateral
+        sideInset: sideRail.width + Theme.floatingMargin
 
         // Pantalla completa: se oculta con fundido y bajando un poco
         visible: win.controlsShown || opacity > 0
@@ -1434,20 +1428,13 @@ Window {
         }
         HoverHandler { id: barHover }
 
-        onBackRequested: win.currentView.goBack()
-        onForwardRequested: win.currentView.goForward()
-        onReloadRequested: win.currentView.reload()
-        onStopRequested: win.currentView.stop()
         onNavigateRequested: target => {
             win.currentView.navigate(target)
             win.currentView.focusPage()
         }
-        onDownloadsRequested: downloadPanel.opened ? downloadPanel.close() : downloadPanel.show()
-        onTabsRequested: tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
         openTabs: tabs
         currentTabIndex: win.currentIndex
         onTabRequested: (index, url) => win.switchToTab(index, url)
-        onBookmarksRequested: bookmarksPopup.opened ? bookmarksPopup.close() : bookmarksPopup.open()
         onSiteInfoRequested: siteInfoPopup.opened ? siteInfoPopup.close() : siteInfoPopup.open()
         // Conexión de la página para el botón del sitio (candado)
         security: {
@@ -1458,12 +1445,62 @@ Window {
                 return win.currentView.certificateOverridden ? "overridden" : "secure"
             return address.startsWith("http:") ? "insecure" : ""
         }
+    }
+
+    // Carril lateral: esenciales, pestañas, navegación, marcadores y opciones,
+    // en una cápsula que flota en el borde izquierdo. Aparece y se oculta
+    // con el campo de dirección
+    SideRail {
+        id: sideRail
+        z: 1
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.floatingMargin
+        anchors.verticalCenter: parent.verticalCenter
+        maxHeight: parent.height - 4 * Theme.margin
+
+        tabs: tabs
+        essentialCount: win.essentialCount
+        currentIndex: win.currentIndex
+        canGoBack: win.currentView ? win.currentView.canGoBack : false
+        canGoForward: win.currentView ? win.currentView.canGoForward : false
+        loading: win.currentView ? win.currentView.loading : false
+        bookmarked: win.currentView !== null && Bookmarks.urls.indexOf(win.currentView.url.toString()) >= 0
+        downloadsShown: downloadPanel.active
+        updateAvailable: !win.privateMode && Updates.available !== ""
+        download: downloadPanel.item
+        downloadPanelOpen: downloadPanel.visible
+
+        visible: win.controlsShown || opacity > 0
+        opacity: win.controlsShown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
+        transform: Translate {
+            x: win.controlsShown ? 0 : -Theme.spacing
+            Behavior on x {
+                NumberAnimation { duration: Theme.durationBase; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+            }
+        }
+        HoverHandler { id: railHover }
+
+        onTabSelected: index => win.selectTab(index)
+        onTabCloseRequested: index => win.closeTab(index)
+        onEssentialRemoved: index => win.setTabEssential(index, false)
+        onNewTabRequested: win.openNewTabPage()
+        onTabsRequested: tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
+        onBackRequested: win.currentView.goBack()
+        onForwardRequested: win.currentView.goForward()
+        onReloadRequested: win.currentView.reload()
+        onStopRequested: win.currentView.stop()
+        onDownloadsRequested: downloadPanel.opened ? downloadPanel.close() : downloadPanel.show()
+        onBookmarksRequested: bookmarksPopup.opened ? bookmarksPopup.close() : bookmarksPopup.open()
         // Con el listado de descargas abierto, el botón de opciones lo cierra
         onOptionsRequested: downloadsPopup.opened ? downloadsPopup.close()
                           : historyPopup.opened ? historyPopup.close()
                           : optionsPopup.opened ? optionsPopup.close() : optionsPopup.open()
         onUpdateRequested: updatePopup.opened ? updatePopup.close() : updatePopup.open()
     }
+    // Las listas del carril se abren a su derecha, centradas con su botón y
+    // sin salirse de la ventana (`margins`)
+    readonly property real railPopupX: Theme.railPadding + Theme.floatingMargin
 
     Item {
         id: pages
@@ -1910,18 +1947,20 @@ Window {
     // Descargas en curso: se abre solo al empezar y al terminar cada una
     DownloadPanel {
         id: downloadPanel
-        parent: bottomBar.downloadsButton
-        x: parent.width - width
-        y: -height - Theme.floatingMargin
+        parent: sideRail.downloadsButton
+        x: parent.width + win.railPopupX
+        y: (parent.height - height) / 2
+        margins: Theme.margin
     }
 
     LazyPopup {
         id: tabsPopup
         popup: Component {
             TabsPopup {
-                parent: bottomBar.tabsButton
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                parent: sideRail
+                x: parent.width + Theme.floatingMargin
+                y: (parent.height - height) / 2
+                margins: Theme.margin
                 tabs: tabs
                 currentIndex: win.currentIndex
                 closedCount: win.closedTabs.length
@@ -1950,9 +1989,10 @@ Window {
         id: bookmarksPopup
         popup: Component {
             BookmarksPopup {
-                parent: bottomBar.bookmarksButton
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                parent: sideRail.bookmarksButton
+                x: parent.width + win.railPopupX
+                y: (parent.height - height) / 2
+                margins: Theme.margin
                 pageUrl: win.currentView && !win.showingNewTabPage ? win.currentView.url.toString() : ""
                 pageTitle: win.currentView ? win.currentView.title : ""
                 onOpenRequested: url => win.openUrl(url)
@@ -1986,9 +2026,10 @@ Window {
         id: historyPopup
         popup: Component {
             HistoryPopup {
-                parent: bottomBar.optionsButton
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                parent: sideRail.optionsButton
+                x: parent.width + win.railPopupX
+                y: (parent.height - height) / 2
+                margins: Theme.margin
                 closedCount: win.closedTabs.length
                 onOpenRequested: url => win.openUrl(url)
                 onReopenRequested: win.reopenClosedTab()
@@ -2002,9 +2043,10 @@ Window {
         id: updatePopup
         popup: Component {
             UpdatePopup {
-                parent: bottomBar.updateButton
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                parent: sideRail.updateButton
+                x: parent.width + win.railPopupX
+                y: (parent.height - height) / 2
+                margins: Theme.margin
             }
         }
     }
@@ -2013,11 +2055,12 @@ Window {
         id: optionsPopup
         popup: Component {
             OptionsPopup {
-                parent: bottomBar.optionsButton
+                parent: sideRail.optionsButton
                 performanceMonitor: Settings.performanceMonitor
                 privateMode: win.privateMode
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                x: parent.width + win.railPopupX
+                y: (parent.height - height) / 2
+                margins: Theme.margin
                 onOptionSelected: key => {
                     if (key === "downloads")
                         downloadsPopup.open()
@@ -2046,9 +2089,10 @@ Window {
         id: downloadsPopup
         popup: Component {
             DownloadsPopup {
-                parent: bottomBar.optionsButton
-                x: parent.width - width
-                y: -height - Theme.floatingMargin
+                parent: sideRail.optionsButton
+                x: parent.width + win.railPopupX
+                y: (parent.height - height) / 2
+                margins: Theme.margin
             }
         }
     }
@@ -2101,7 +2145,8 @@ Window {
         anchors.top: titleBar.bottom
         anchors.topMargin: Theme.floatingMargin
         anchors.left: parent.left
-        anchors.leftMargin: Theme.margin
+        // A la derecha del carril lateral mientras se ve
+        anchors.leftMargin: Theme.margin + (sideRail.visible ? sideRail.width + Theme.floatingMargin : 0)
         active: Settings.performanceMonitor
         readonly property MemoryPanel panel: item as MemoryPanel
 
@@ -2144,6 +2189,7 @@ Window {
         z: 1
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.controlsTabMargin
         title: bottomBar.pageTitle
         microphone: CaptureIndicator.microphone
         camera: CaptureIndicator.camera
@@ -2171,8 +2217,10 @@ Window {
                     (parent.height - Theme.swipeBumpLength) / 2 - 2 * Theme.margin - height)
         // No en la pestaña que suena (ya está su propio reproductor) ni con
         // Configuración abierta
+        // En Linux tampoco: el escritorio ya tiene los controles multimedia
+        // (el motor los publica por MPRIS)
         shown: win.media !== null && !win.immersive && !win.settingsOpen
-               && win.mediaView !== win.currentView
+               && win.mediaView !== win.currentView && Qt.platform.os !== "linux"
         onShownChanged: if (!shown) mediaPopup.close()
 
         iconSource: win.displayIcon(win.mediaView)
@@ -2192,42 +2240,6 @@ Window {
                 site: win.mediaView ? Urls.host(win.mediaView.url.toString()).replace(/^www\./, "") : ""
                 onControlRequested: action => win.mediaControl(action)
                 onActivated: win.selectView(win.mediaView)
-            }
-        }
-    }
-
-    // Esenciales: mientras haya alguna, una cúpula pequeña en el borde
-    // izquierdo, debajo del sitio del gesto de atrás (SwipeIndicator,
-    // centrado); al pulsarla se despliegan a su derecha. No en pantalla
-    // completa ni con Configuración abierta
-    EssentialsTab {
-        id: essentialsTab
-        z: 2
-        anchors.left: parent.left
-        // En una ventana baja, no baja más allá de los controles
-        y: Math.min(parent.height - 2 * Theme.controlHeight - height,
-                    (parent.height + Theme.swipeBumpLength) / 2 + 2 * Theme.margin)
-        shown: win.essentialCount > 0 && !win.immersive && !win.settingsOpen
-        onShownChanged: if (!shown) essentialsPopup.close()
-        active: win.currentEssential
-        expanded: essentialsPopup.opened
-        onClicked: essentialsPopup.toggle()
-    }
-    LazyPopup {
-        id: essentialsPopup
-        popup: Component {
-            EssentialsPopup {
-                parent: essentialsTab
-                x: essentialsTab.width + Theme.spacing
-                y: (parent.height - height) / 2
-                tabs: tabs
-                essentialCount: win.essentialCount
-                currentIndex: win.currentIndex
-                canAdd: !win.essentialsFull && !win.currentEssential && win.currentView !== null
-                        && win.currentView.special === ""
-                onEssentialSelected: index => win.selectTab(index)
-                onEssentialRemoved: index => win.setTabEssential(index, false)
-                onAddRequested: win.setTabEssential(win.currentIndex, true)
             }
         }
     }

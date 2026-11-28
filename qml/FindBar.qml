@@ -61,8 +61,8 @@ Item {
     Surface {
         anchors.fill: parent
         radius: height / 2
-        border.width: field.activeFocus ? 1 : 0
-        border.color: Colors.focusRing
+        border.width: 1
+        border.color: field.activeFocus ? Colors.focusRing : Colors.hairline
         fillStart: Colors.controlsStart
         fillEnd: Colors.controlsEnd
     }

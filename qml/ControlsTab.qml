@@ -1,16 +1,15 @@
 import QtQuick
 import Mitis.Core
 
-// Pestaña del borde inferior cuando los controles están ocultos: un relieve
-// pequeño que sale del borde, centrado, con el título de la página. Al pulsarlo,
-// los controles vuelven (`clicked`, lo atiende Main). Crece con el tamaño
-// elegido para los controles (Settings.controlsSize), con el mismo factor.
+// Con los controles ocultos: una cápsula pequeña que flota en el centro del
+// borde inferior, con el título de la página. Al pulsarla, los controles
+// vuelven (`clicked`, lo atiende Main). Crece con el tamaño elegido para los
+// controles (Settings.controlsSize), con el mismo factor.
 Item {
     id: root
 
     // Factor del tamaño de los controles (Theme.controlsScales), como BottomBar
     readonly property real sizeScale: Theme.controlsScales[Settings.controlsSize] ?? 1
-    readonly property int _slope: Math.round(Theme.controlsTabSlope * sizeScale)
     readonly property int _iconSize: Math.round(Theme.iconSizeSmall * sizeScale)
 
     property string title: ""
@@ -25,25 +24,18 @@ Item {
 
     signal clicked()
 
-    // Los lados son curvas suaves de `controlsTabSlope` de ancho que salen del
-    // borde de la ventana: el título va en la parte plana de arriba
     implicitWidth: Math.min(Math.round(Theme.controlsTabMaxWidth * sizeScale),
                             label.implicitWidth + _captureWidth + 2 * Theme.margin)
-                   + 2 * _slope
     implicitHeight: Math.round(Theme.controlsTabHeight * sizeScale)
 
-    // Un relieve del borde inferior: cada lado sube en una S (horizontal
-    // abajo, donde se funde con el borde, y horizontal arriba), sin bordes
-    SurfaceShape {
+    // Como el campo de dirección, en pequeño: cápsula con el borde fino
+    Surface {
         anchors.fill: parent
+        radius: height / 2
         fillStart: Colors.controlsStart
         fillEnd: Colors.controlsEnd
-        path: {
-            const w = width, h = height, s = root._slope
-            const k = s * Theme.controlsTabCurve
-            return `M 0 ${h} C ${k} ${h} ${s - k} 0 ${s} 0 L ${w - s} 0 `
-                 + `C ${w - s + k} 0 ${w - k} ${h} ${w} ${h} Z`
-        }
+        border.width: 1
+        border.color: Colors.hairline
     }
 
     Row {
@@ -63,7 +55,7 @@ Item {
             id: label
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth,
-                            root.width - root._captureWidth - 2 * (Theme.margin + root._slope))
+                            root.width - root._captureWidth - 2 * Theme.margin)
             text: root.title !== "" ? root.title : "Mitis"
             color: root.hovered ? Colors.ink : Colors.inkSecondary
             font.pixelSize: Math.round(Theme.fontSize * root.sizeScale)
