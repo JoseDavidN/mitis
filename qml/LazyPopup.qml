@@ -9,10 +9,10 @@ import QtQuick.Controls.Basic
 //
 // Uso:
 //   LazyPopup {
-//       id: tabsPopup
-//       popup: Component { TabsPopup { parent: bottomBar.tabsButton; … } }
+//       id: bookmarksPopup
+//       popup: Component { BookmarksPopup { parent: sideRail.bookmarksButton; … } }
 //   }
-//   tabsPopup.open() / close() / toggle(); tabsPopup.opened; tabsPopup.item
+//   bookmarksPopup.open() / close() / toggle(); bookmarksPopup.opened; bookmarksPopup.item
 Loader {
     id: root
 

@@ -25,7 +25,7 @@ Shape {
         PathLine { x: 0; y: 0 }
     }
 
-    // Transparencia experimental: manchas de color para el vidrio
+    // Transparencia con desenfoque: manchas de color para el vidrio
     GlassAurora {
         anchors.fill: parent
     }

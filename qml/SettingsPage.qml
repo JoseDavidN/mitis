@@ -251,7 +251,7 @@ FocusScope {
             { action: "Reabrir la última cerrada", keys: ["Ctrl+Shift+T"] },
             { action: "Pestaña siguiente", keys: ["Ctrl+Tab"] },
             { action: "Pestaña anterior", keys: ["Ctrl+Shift+Tab"] },
-            { action: "Lista de pestañas", keys: ["Ctrl+Shift+A"] }
+            { action: "Mostrar u ocultar el panel", keys: ["Ctrl+Shift+A"] }
         ] },
         { title: "Ir a una pestaña", items: [
             { action: "Pestaña 1 a 8 de la lista", note: "Ctrl+1 a Ctrl+8, sin contar las esenciales", keys: ["Ctrl+1"] },
@@ -1010,7 +1010,7 @@ FocusScope {
                     }
                 }
                 SettingRow {
-                    title: "Transparencia con desenfoque (experimental)"
+                    title: "Transparencia con desenfoque"
                     description: root.gpuRendering
                                  ? "La interfaz se vuelve de vidrio: deja ver lo de detrás, difuminado y teñido de morado."
                                  : "No disponible: Mitis se está dibujando sin GPU (" + root.graphicsApiName + ")."

@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Mitis.Core
 
 // Manchas de color de la marca en el fondo de las páginas propias, solo con
-// la transparencia experimental: sobre un fondo liso el vidrio esmerilado no
+// la transparencia con desenfoque: sobre un fondo liso el vidrio esmerilado no
 // tendría nada que difuminar. Degradados radiales (sin shaders ni imágenes):
 // también sin GPU y sin gastar memoria.
 Item {

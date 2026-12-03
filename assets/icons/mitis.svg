@@ -1,9 +1,0 @@
-<!-- Símbolo de Mitis (de assets/branding/mitis-icon.svg, sin fondo ni color): no es de Lucide -->
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="96 96 320 320">
-  <g transform="translate(0 20)">
-    <path d="M256 108 C256 108 218 156 218 186 C218 207 235 224 256 224 C277 224 294 207 294 186 C294 156 256 108 256 108 Z" fill="currentColor"/>
-    <ellipse cx="256" cy="300" rx="44" ry="17" fill="none" stroke="currentColor" stroke-width="20"/>
-    <ellipse cx="256" cy="300" rx="96" ry="37" fill="none" stroke="currentColor" stroke-width="20" opacity="0.65"/>
-    <ellipse cx="256" cy="300" rx="148" ry="57" fill="none" stroke="currentColor" stroke-width="20" opacity="0.35"/>
-  </g>
-</svg>

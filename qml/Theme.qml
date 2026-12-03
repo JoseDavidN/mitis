@@ -253,7 +253,7 @@ QtObject {
     readonly property int popupWidth: 360
     readonly property int popupMaxHeight: 480
     readonly property int popupRowHeight: 36
-    // Vidrio esmerilado (Glass), experimental: lo enciende la opción de
+    // Vidrio esmerilado (Glass), opcional: lo enciende la opción de
     // Configuración → Apariencia, apagada por defecto. En el servidor de
     // desarrollo (Chromium sin GPU) Qt no puede copiar el contenido de la
     // página y la copia sale vacía; falta confirmarlo con una GPU real
@@ -461,14 +461,14 @@ QtObject {
     readonly property int panelRowGap: 2
     readonly property int panelTileHeight: 44
     readonly property int panelSuggestionsWidth: 520
-    // Botón circular de arriba a la izquierda en el que se recoge el panel
-    // (PanelButton): diámetro con los controles de tamaño normal (crece con
-    // controlsScales), tamaño del símbolo de Mitis, alto de su insignia con las pestañas abiertas y cuánto
-    // hay que dejar el ratón encima para que vuelva sin pulsar
+    // Panel recogido: esquina de arriba a la izquierda donde, con el ratón
+    // `panelRevealDelay` dentro, vuelve el panel (no hay botón: las páginas
+    // suelen tener ahí su menú); y círculo del aviso de micrófono/cámara que
+    // queda en ella mientras una página los usa (PanelButton), con los
+    // controles de tamaño normal (crece con controlsScales)
+    readonly property int panelRevealCorner: 36
+    readonly property int panelRevealDelay: 600
     readonly property int panelButtonSize: 38
-    readonly property int panelButtonIconSize: 22
-    readonly property int panelBadgeSize: 16
-    readonly property int panelButtonHoverDelay: 350
     // Escala desde la que crece el panel al salir del botón (y a la que vuelve)
     readonly property real panelHiddenScale: 0.92
     readonly property int mediaPlayerWidth: 272
@@ -498,9 +498,6 @@ QtObject {
     readonly property real progressIndeterminateSpan: 0.3
     readonly property int tooltipPaddingX: 10
     readonly property int tooltipPaddingY: 5
-    // Reordenar pestañas arrastrando: línea de destino y paso del auto-scroll
-    readonly property int dropIndicatorHeight: 2
-    readonly property int dragScrollStep: 6
     // Listado de descargas: fila de dos líneas (nombre y estado)
     readonly property int downloadRowHeight: 52
     // Fila de una página (marcadores, historial): título y detalle
@@ -584,10 +581,6 @@ QtObject {
     readonly property var easeInOut: [0.4, 0, 0.2, 1, 1, 1]
     readonly property real hoverScale: 1.06
     readonly property real pressScale: 0.92
-    // Fila arrastrada: algo transparente para ver qué hay debajo
-    readonly property real dragOpacity: 0.85
     // Favicon de una pestaña suspendida en la lista de pestañas
     readonly property real suspendedOpacity: 0.45
-    // Cada cuánto avanza el auto-scroll al arrastrar cerca de un borde (~60 fps)
-    readonly property int dragScrollInterval: 16
 }

@@ -63,7 +63,7 @@ class Settings : public QObject
     Q_PROPERTY(int passwordLength READ passwordLength WRITE setPasswordLength NOTIFY passwordPreferencesChanged)
     // Corrector ortográfico en español al escribir en las páginas; encendido por defecto
     Q_PROPERTY(bool spellCheck READ spellCheck WRITE setSpellCheck NOTIFY spellCheckChanged)
-    // Experimental: controles de vidrio esmerilado (Glass), apagado por defecto
+    // Interfaz de vidrio esmerilado (Glass), apagada por defecto
     Q_PROPERTY(bool glassEffect READ glassEffect WRITE setGlassEffect NOTIFY glassEffectChanged)
     // Panel lateral compacto (solo los iconos de las pestañas y la dirección
     // abajo) en lugar del completo; apagado por defecto

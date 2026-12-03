@@ -28,7 +28,7 @@ Se eligen en Configuración → Apariencia e idioma (`Settings.theme`) y cambian
 - **Oscuro y morado de serie.** Nocturno: fondo casi negro (`#07050d`) con resplandor violeta; la marca es el degradado violeta → rosa (`#a855f7 → #ec4899`). Además hay un tema Oscuro neutro y uno Claro.
 - **El color nunca se escribe en un componente.** Todo sale de `qml/Theme.qml`. Un `"#hex"` o un `Qt.rgba(...)` fuera de `Theme.qml` es un error.
 - **La interfaz flota sobre la página.** Arriba, una barra de título fina que se oculta sola (aparece al llevar el ratón al borde superior); abajo, controles sueltos (botones y campo de dirección) sin barra de fondo. Cada control lleva su propia superficie y borde, sin sombra.
-- **Ligero.** Nada de desenfoque (`blur`) ni efectos que obliguen a re-renderizar la página: Mitis prioriza RAM y GPU. Las superficies imitan el "glass" con alfa alto en lugar de borronear lo de detrás. (La única excepción es el vidrio experimental, opcional y apagado por defecto: ver `Glass`.)
+- **Ligero.** Nada de desenfoque (`blur`) ni efectos que obliguen a re-renderizar la página: Mitis prioriza RAM y GPU. Las superficies imitan el "glass" con alfa alto en lugar de borronear lo de detrás. (La única excepción es el vidrio, opcional y apagado por defecto: ver `Glass`.)
 - **Un tema = un juego de tokens.** Los componentes no saben qué tema está activo; solo leen `Theme`.
 
 ---
@@ -128,14 +128,12 @@ Medidas, tamaños de letra y duraciones también viven en `Theme`. El movimiento
 | `durationSlow` | 260 ms | Entradas de vista y paneles grandes |
 | `easeOut` | `cubic-bezier(0.22,1,0.36,1)` | Entradas |
 | `easeInOut` | `cubic-bezier(0.4,0,0.2,1)` | Hover y estado |
-| `dragScrollInterval` | 16 ms | Paso del auto-scroll al arrastrar una fila cerca del borde |
 
 En QML: `easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut`.
 
 Alturas: botones inferiores `buttonSize` (32), campo de dirección `controlHeight` (34), barra de título `titleBarHeight` (30) con botones de `titleButtonSize` (24).
 
 Pestaña suspendida: `suspendedOpacity` (0,45) opacidad de su favicon en la lista.
-Arrastre de filas: `dragOpacity` (0,85) opacidad de la fila levantada, `dropIndicatorHeight` (2) grosor de la línea de destino, `dragScrollStep` (6 px por paso) velocidad del auto-scroll.
 
 Descargas: `downloadRowHeight` (52) fila de dos líneas del listado, `durationIndeterminate` (1,2 s) vuelta de la barra de progreso sin total conocido, `relativeTimeRefresh` (30 s) refresco de «hace 5 min» en el listado.
 
@@ -164,9 +162,10 @@ Window (bgBase, sin marco)
 │                 logo (degradado de marca) + "Mitis" (inkSoft) · minimizar / maximizar / cerrar
 ├── páginas       WebEngineView, de la barra de título hasta el borde inferior
 ├── SidePanel     tarjeta flotante en el borde izquierdo, de arriba abajo
-│                 [← → ⟳ · marcadores opciones] [dirección] [esenciales 2×2] PESTAÑAS [lista… + Nueva pestaña]
+│                 [← → ⟳ · marcadores opciones] [dirección] [esenciales 2×2] PESTAÑAS [+ Nueva pestaña, lista…]
 │                 [(descargas) historial Configuración · (actualizar)]
-├── PanelButton   círculo arriba a la izquierda: el panel recogido
+├── recogido:     nada a la vista (esquina de arriba a la izquierda o Ctrl+Mayús+A);
+│                 PanelButton solo mientras se usa el micrófono o la cámara
 └── compacto:     SideRail (cápsula vertical, centrada, siempre a la vista) + BottomBar (dirección abajo)
 ```
 
@@ -195,7 +194,7 @@ Window (bgBase, sin marco)
 | `bookmarks`, `bookmark-add`, `bookmark` | `star`, `bookmark-plus`, `bookmark` | Botón y lista de marcadores (`bookmark`, también en las sugerencias de la barra de dirección) |
 | `tabs` | `square-stack` | Botón de pestañas (cuántas hay, en su tooltip: «Pestañas (3)») |
 | `options` | `ellipsis` | Botón de opciones |
-| `new-tab`, `reopen` | `plus`, `undo-2` | Lista de pestañas: nueva y reabrir cerrada (`reopen`, también en Historial y en «Al iniciar» de Configuración) |
+| `new-tab`, `reopen` | `plus`, `undo-2` | Panel y menú de la pestaña: nueva y reabrir cerrada (`reopen`, también en Historial y en «Al iniciar» de Configuración) |
 | `history`, `downloads`, `profile`, `settings` | `history`, `download`, `circle-user-round`, `settings` | Menú de opciones (`settings`, también en la cabecera de Configuración; `downloads` e `history`, en sus secciones; `history`, en las sugerencias del historial) |
 | `info` | `info` | Configuración: «Acerca de Mitis» |
 | `blocker` | `shield-ban` | Configuración: sección «Anuncios y rastreadores» y sitios donde se permiten |
@@ -209,7 +208,7 @@ Window (bgBase, sin marco)
 | `sound`, `muted` | `volume-2`, `volume-x` | Pestaña que suena / silenciada |
 | `find-previous`, `find-next` | `chevron-up`, `chevron-down` | Buscar en la página |
 | `zoom-out`, `zoom-in` | `minus`, `plus` | Indicador de zoom |
-| `pin`, `unpin` | `pin`, `pin-off` | Lista de pestañas: fijar / desfijar |
+| `pin`, `unpin` | `pin`, `pin-off` | Menú de la pestaña: fijar / soltar; chincheta de las fijadas en el panel |
 | `download-done`, `download-failed`, `download-cancel` | `circle-check`, `circle-alert`, `circle-x` | Panel de la descarga actual: terminada, fallida, cancelada (y botón cancelar) |
 | `file`, `open-file`, `folder` | `file-down`, `external-link`, `folder-open` | Listado de descargas: archivo, abrirlo, mostrar en la carpeta |
 | `open-link`, `open-image`, `copy-link`, `copy`, `save` | `external-link`, `image`, `link`, `copy`, `download` | Menú contextual: abrir enlace e imagen, copiar dirección, copiar, guardar (enlace, imagen, archivo, página) |
@@ -217,7 +216,7 @@ Window (bgBase, sin marco)
 | `not-secure` | `shield-alert` | Aviso de certificado inválido |
 | `camera`, `microphone`, `camera-microphone`, `screen`, `location`, `notifications`, `clipboard`, `fonts` | `camera`, `mic`, `video`, `monitor`, `map-pin`, `bell`, `clipboard`, `type` | Diálogo de permisos: qué pide el sitio |
 | `protected-content` | `monitor-play` | Aviso de que falta Widevine (contenido protegido) |
-| `suspended` | `moon` | Lista de pestañas: pestaña suspendida |
+| `suspended` | `moon` | Panel: pestaña suspendida |
 | `keyboard` | `keyboard` | Configuración: sección Atajos de teclado |
 | `memory`, `performance` | `memory-stick`, `gauge` | Monitor de rendimiento (y su entrada del menú de opciones); sección «Rendimiento» de Configuración |
 | `devtools`, `inspect` | `code-xml`, `scan-search` | Ventana de herramientas de desarrollo (etiqueta «DevTools») y sección «Desarrollo» de Configuración; «Inspeccionar» del menú contextual |
@@ -288,18 +287,20 @@ Window (bgBase, sin marco)
 - **Esenciales:** tarjetas de dos en dos de `panelTileHeight`, `radiusSmall`, fondo `tintSunken` (`tintHover` al pasar; la que se ve, `tintActive` con borde `brandLight1`) y borde `line`: favicon e título en `fontSize`. Al pasar, ✕ plana `danger` («Quitar de esenciales»); tooltip debajo con el título y Ctrl+Mayús+1…4.
 - **Pestañas:** «PESTAÑAS» en `fontSizeSmall − 1` Bold `inkMuted` con espaciado; filas de `panelRowHeight` separadas `panelRowGap`, radio `radiusSmall`: favicon (suspendidas a `suspendedOpacity`), título (`ink` DemiBold la que se ve, `inkSoft` las demás) y, a la derecha, altavoz (`sound`/`muted`, silenciar), chincheta de las fijadas y ✕ `danger` (la que se ve y al pasar; no en fijadas). Fondo `tintActive` con borde `hairlineSoft` la que se ve, `tintHover` al pasar. Se desplazan si no caben y la que se ve queda a la vista; al final, «Nueva pestaña» (`add`, `inkMuted`). Tooltip a la derecha con el título solo si está cortado.
 - **Abajo**, tras una raya `line`: (descargas, con `ProgressRing`), historial y Configuración a la izquierda; (actualizar) a la derecha.
-- **Se recoge solo** `controlsHold` después de dejar de usarlo (ratón encima, escribiendo o con una lista suya abierta lo mantiene): fundido `durationBase` y escala a `panelHiddenScale` desde su esquina superior izquierda. Al abrir Mitis se ve y se recoge al segundo; en la nueva pestaña empieza recogido. No con Configuración ni en la pantalla completa de una página.
+- **Se recoge solo** `controlsHold` después de dejar de usarlo (ratón encima, escribiendo o con una lista suya abierta lo mantiene): fundido `durationBase` y escala a `panelHiddenScale` desde su esquina superior izquierda. Al abrir Mitis se ve y se recoge al segundo; en la nueva pestaña empieza recogido. No con Configuración ni en la pantalla completa de una página. **Recogido no deja nada a la vista** (las páginas suelen tener su menú en esa esquina): vuelve con el ratón `panelRevealDelay` (600 ms) en la esquina de arriba a la izquierda (`panelRevealCorner`, 36 px, sin tapar la página: sigue recibiendo el ratón y los clics) o con Ctrl+Mayús+A, que también lo recoge.
+- **«Nueva pestaña» es siempre la primera fila** de la lista, antes de las pestañas.
+- **Clic derecho en una pestaña** (fila o tarjeta esencial): su menú (`TabMenu`).
 - **Clic derecho en su fondo:** modo compacto (`SideRail` + `BottomBar`).
 
-### `PanelButton` — panel recogido
-- Círculo de `panelButtonSize` (38) arriba a la izquierda (donde empieza el panel), a `floatingMargin` del borde izquierdo y del superior (bajo la barra de título si se ve): `Surface` con el degradado de los controles y borde `hairline` (`hairlineHover` al pasar). Dentro, el símbolo de Mitis (icono `mitis`: la gota y las ondas de `mitis-icon.svg`, sin fondo ni color) de `panelButtonIconSize` en `ink`, que contrasta con el fondo; abajo a la derecha, una insignia de `panelBadgeSize` con el degradado de la marca y el número de pestañas abiertas en `onBrand` Bold. Crece con `controlsScales`.
-- Al pulsarlo, o con el ratón `panelButtonHoverDelay` (350 ms) encima, vuelve el panel. No en compacto, en pantalla completa ni con Configuración.
+### `PanelButton` — aviso de micrófono y cámara con el panel recogido
+- Solo mientras una página usa el micrófono o la cámara (o los tiene abiertos y silenciados), con el panel recogido y fuera del modo compacto (ahí lo lleva el carril). Círculo de `panelButtonSize` (38) arriba a la izquierda, a `floatingMargin` del borde izquierdo y del superior (bajo la barra de título si se ve): `Surface` con el degradado de los controles y borde `hairline` (`hairlineHover` al pasar), con el símbolo `microphone`, `camera` o `camera-microphone` (`iconSize`) en `dangerStrong` si está en uso o `inkMuted` si está silenciado; tooltip debajo. Crece con `controlsScales`.
+- Al pulsarlo vuelve el panel.
 
 ### Aviso de micrófono y cámara (icono de la ventana)
 - Lo dibuja `CaptureIndicator` (C++), no QML: el icono de Mitis con un círculo rojo (`dangerStrong` de Nocturno, fijo en todos los temas) abajo a la derecha, del 62 % del icono, con el símbolo blanco `microphone`, `camera` o `camera-microphone` (desde 20 px; a 16 px solo el círculo).
 - En uso: alterna con el icono normal cada 700 ms. Abierto pero silenciado: la marca fija. Sin uso: el icono normal.
-- En el botón del panel recogido (`PanelButton`), en lugar del símbolo de Mitis, y en compacto arriba del carril (`SideRail`): el símbolo `microphone`, `camera` o `camera-microphone` (`iconSize`) en `dangerStrong` si algo de Mitis los usa o `inkMuted` si están abiertos pero silenciados; sin uso, no está. Es el aviso que se ve en Wayland, donde el icono de la ventana no existe (lo pone el escritorio desde `mitis.desktop`). Sin parpadeo.
-- En la lista de pestañas, delante del de fijar: el mismo símbolo (`iconSizeSmall`) en `dangerStrong` si está en uso o `inkMuted` si está silenciado, con tooltip («Usando el micrófono · usando la cámara», «Micrófono silenciado»…).
+- Con el panel recogido, en `PanelButton`, y en compacto arriba del carril (`SideRail`): el símbolo `microphone`, `camera` o `camera-microphone` (`iconSize`) en `dangerStrong` si algo de Mitis los usa o `inkMuted` si están abiertos pero silenciados; sin uso, no está. Es el aviso que se ve en Wayland, donde el icono de la ventana no existe (lo pone el escritorio desde `mitis.desktop`). Sin parpadeo.
+- En la fila de la pestaña del panel, delante del altavoz: el mismo símbolo (`iconSizeSmall`) en `dangerStrong` si está en uso o `inkMuted` si está silenciado, con tooltip («Usando el micrófono · usando la cámara», «Micrófono silenciado»…).
 
 ### `MediaTab` y `MediaPlayerPopup` — reproductor
 - Solo para contenido para escuchar o ver (música, vídeos, streaming). Las llamadas y reuniones no lo usan: una página con cámara, micrófono o pantalla capturándose, o con una conexión WebRTC que recibe audio o vídeo, no informa de nada (`media.js`), y una pestaña que empieza a sonar solo se lleva el reproductor si tiene algo que reproducir.
@@ -313,7 +314,7 @@ Window (bgBase, sin marco)
 - Con «Panel compacto» (`Settings.compactPanel`; Configuración → Apariencia o clic derecho en el fondo del panel). **Siempre a la vista** (salvo Configuración y pantalla completa). Clic derecho en su fondo o su último botón (`panel-full`, «Panel completo»): vuelve el panel. Arriba, mientras una página usa micrófono o cámara, su aviso.
 - Cápsula vertical de `buttonSize + 2 × railPadding` de ancho, a `floatingMargin` del borde izquierdo y centrada en vertical: `Surface` con el degradado de los controles (`controlsStart → controlsEnd`), borde de 1 px `hairline` (como el campo de dirección) y radio de medio ancho. Dentro, una columna de botones de `buttonSize` separados `railSpacing`; los grupos, con una raya de `railSeparatorWidth` × 1 en `hairlineSoft`. Todo crece con `controlsScales`.
 - **Esenciales** (hasta `essentialsMax`, arriba; el grupo y su raya no existen sin ninguna): cuadrado de `radiusSmall` con fondo `tintSunken` (`tintHover` al pasar; la que se ve, `tintActive` con borde de 1 px `brandLight1`) y el favicon de `iconSize` (sin él, la inicial del sitio en `inkSecondary`, Bold). Tooltip a la derecha con el título y su atajo (Ctrl+Mayús+1…4). No salen en la lista de pestañas; se añaden desde ella (`essential-add` en cada fila; con 4, al 35 % y «Ya hay 4 esenciales»). Como las fijadas, no se cierran ni se suspenden.
-- **Pestañas**: el mismo icono en un círculo sin fondo (`tintHover` al pasar, `tintActive` la que se ve); las suspendidas, a `suspendedOpacity`. Si no caben en el alto de la ventana, la lista se desplaza con la rueda y la que se ve queda siempre a la vista. Clic: ir a ella; clic central: cerrarla; clic derecho (también sobre «+»): la lista completa (`TabsPopup`, a la derecha del carril). Debajo, `new-tab` («Nueva pestaña», Ctrl+T).
+- **Pestañas**: el mismo icono en un círculo sin fondo (`tintHover` al pasar, `tintActive` la que se ve); las suspendidas, a `suspendedOpacity`. Si no caben en el alto de la ventana, la lista se desplaza con la rueda y la que se ve queda siempre a la vista. Clic: ir a ella; clic central: cerrarla; clic derecho: su menú (`TabMenu`). Debajo, `new-tab` («Nueva pestaña», Ctrl+T).
 - **✕ de la esquina**: con el ratón `railCloseDelay` (0,5 s) quieto sobre un icono, un `IconButton` `danger` de `railCloseSize` (icono `railCloseIconSize`) en su esquina superior derecha: «Cerrar pestaña» o «Quitar de esenciales» (vuelve al principio de la lista). Las fijadas no la llevan. La espera evita cerrar sin querer al pulsar deprisa.
 - **Navegación y menús**: `IconButton` planos: atrás, adelante, recargar/detener; raya; descargas (solo con descargas de ahora, con su `ProgressRing`), marcadores (en `brandLight1` si la página lo es), opciones y, con una versión nueva, `UpdateButton`. Sus listas se abren a la derecha del carril (a `floatingMargin` de él, `besideControls()`), centradas con él y sin salirse de la ventana.
 - No se oculta: el campo de dirección de abajo sí (`controlsHold`), y vuelve al usar el carril. En la pantalla completa de una página no se ve; en F11 vuelve con los controles.
@@ -338,41 +339,14 @@ Window (bgBase, sin marco)
 - Congelada o descargada para ahorrar memoria (también la restaurada que aún no se ha abierto): en la lista de pestañas, favicon con opacidad `suspendedOpacity` (0,45), título en `inkMuted` y, delante de los botones, el icono `suspended` (`iconSizeSmall`, `inkMuted`) en un hueco de `buttonSizeSmall`. No es un botón: al pasar por encima, un tooltip dice «Congelada para ahorrar memoria» o «Descargada para ahorrar memoria: se recargará al abrirla». Al abrirla vuelve a verse normal.
 
 ### Pestaña fijada
-- Las fijadas van siempre arriba en la lista, en el orden en que se fijaron. Entre ellas y el resto, un separador `line` en un hueco de `spacing`.
-- Botones de la fila, de izquierda a derecha: esencial, fijar, sonido, cerrar (`IconButton` planos de `buttonSizeSmall`, icono `iconSizeSmall`).
-- Los botones ocultos (esencial y fijar sin pasar el ratón, la ✕ de las que no son la activa) no ocupan sitio: el título usa todo el ancho libre y se acorta al pasar por encima, cuando aparecen.
-- Sin favicon (nueva pestaña, sitio sin icono o aún cargando), en su lugar un icono `inkMuted` de `faviconSize`: `new-tab` si no tiene dirección, `sites` si la tiene. Así la lista queda alineada.
-- Fijar: icono `pin`, aparece al pasar por la fila ("Fijar pestaña"). En una fijada se ve siempre, como indicador, y al pasar por encima cambia a `unpin` ("Desfijar pestaña").
-- Una fijada no muestra la ✕ ni se cierra con Ctrl+W ni desde la página: hay que desfijarla antes.
+- Las fijadas van siempre arriba en la lista, tras las esenciales, en el orden en que se fijaron. En el panel llevan la chincheta `pin` como indicador y no muestran la ✕.
+- Se fijan y se sueltan desde el menú de la pestaña (`TabMenu`). Una fijada no se cierra con Ctrl+W ni desde la página: hay que soltarla antes.
 
-### Reordenar pestañas arrastrando
-- Se arrastra cualquier fila en vertical (también desde sus botones). Hasta superar el umbral de arrastre del sistema es un clic normal: selecciona la pestaña o pulsa el botón.
-- **Fila levantada:** sigue al puntero sobre las demás, con base `surfacePopup`, borde `hairline`, tinte `tintActive` y opacidad `dragOpacity`. Sin sombra ni escala. Cursor de mano cerrada.
-- **Destino:** línea de `dropIndicatorHeight` con el degradado de marca (`brand1 → brand2`), redondeada y con `spacing` a cada lado, en el borde de la fila destino del lado hacia el que se mueve (abajo al bajar, arriba al subir). No se ve si la fila volvería a su sitio.
-- **Grupos:** una fijada solo cae entre fijadas y una normal entre normales; la línea nunca pasa al otro lado del separador.
-- Mientras se arrastra, las demás filas no muestran hover y la lista no se desplaza con el ratón. Si la fila llega a media altura del borde superior o inferior, la lista se desplaza sola (`dragScrollStep` cada `dragScrollInterval`).
-- Al soltar, la fila queda en su sitio nuevo y las desplazadas se deslizan con `durationBase` y `easeOut`. Escape o cerrar la lista cancela.
-- Con un filtro de texto activo no se arrastra (`TabsPopup.dragEnabled: false`).
-
-### Buscar entre pestañas
-- Arriba de la lista de pestañas, un campo `FormField` de `controlHeight`: fondo `tintSunken`, borde `hairline` (`focusRing` con foco), radio `radiusSmall`, icono `search` de `iconSizeSmall` a la izquierda (`brandLight1` con foco, `inkMuted` sin él) y el texto de ejemplo "Buscar pestañas".
-- Al abrir la lista (botón o Ctrl+Shift+A) el campo empieza vacío y tiene el foco.
-- Filtra mientras se escribe: coincide si el texto aparece en el título o la dirección, sin distinguir mayúsculas ni tildes. Las filas que no coinciden se ocultan; no hay un modelo aparte y cada fila conserva su índice real.
-- Con filtro: el separador entre fijadas y normales se oculta (los resultados son una sola tira), no se arrastra, y el resaltado pasa a la primera fila que coincide.
-- Sin coincidencias, en lugar de la lista: "Ninguna pestaña coincide" en `inkMuted`, centrado, en una fila de `popupRowHeight`.
-- **Teclado.** El foco se queda siempre en el campo; la fila resaltada (`tintHover`, o `tintActive` si es la activa) es la de teclado. Al abrir es la pestaña activa; al empezar a filtrar, la primera coincidencia; si cambia el filtro y sigue visible, se mantiene. El hover del ratón no la mueve.
-
-  | Tecla | Efecto |
-  |---|---|
-  | ↑ / ↓ | Resaltado a la fila visible anterior / siguiente, sin dar la vuelta |
-  | RePág / AvPág | Salta las filas que caben en la vista |
-  | Enter | Va a la pestaña resaltada (o a la primera visible) y cierra la lista |
-  | Supr | Cierra la resaltada, solo con el cursor al final del texto y sin selección (si no, borra texto). Una fijada no se cierra. El resaltado pasa a la fila que ocupa su lugar, o a la anterior si era la última |
-  | Escape | Con texto, lo borra; con el campo vacío, cierra la lista |
-  | Tab / Mayús+Tab | Nada: el foco no sale del campo |
-
-  Inicio, Fin y las flechas con modificadores son del campo de texto.
-- La lista mide lo que suman sus filas visibles, con `popupMaxHeight` como tope para todo el desplegable.
+### `TabMenu` — menú de una pestaña
+- Clic derecho en una pestaña del panel (fila o tarjeta esencial) o en un icono del carril. Es la única lista de pestañas aparte del panel.
+- Mismo aspecto que las listas desplegables: `PopupBackground`, ancho `optionsWidth`, filas `PopupAction` (icono `inkSoft`, texto `ink`; desactivada al 45 %). Fundido `durationFast`. La esquina superior izquierda en el cursor, sin salirse de la ventana (`margin`).
+- **Opciones**, solo las que apliquen: «Añadir a esenciales» / «Quitar de esenciales» (desactivada con las `essentialsMax` ocupadas: «Ya hay 4 esenciales»; no en las páginas propias), «Fijar» / «Soltar» (no en esenciales), «Silenciar» / «Activar el sonido», «Subir» y «Bajar» (dentro de su grupo: esenciales, fijadas o normales; desactivadas en los extremos), «Reabrir la última cerrada» (si hay) y «Cerrar pestaña» (no en fijadas ni esenciales).
+- Se cierra con Esc, pulsando fuera o al elegir una opción.
 
 ### `NewTabPage` — página de nueva pestaña
 - Minimalista y en una columna centrada de hasta `ntpMaxWidth`: logo, buscador, accesos rápidos, noticias. Se desplaza si no cabe.
@@ -496,8 +470,8 @@ Window (bgBase, sin marco)
 - **Título corto** (solo en páginas sin dominio): se corta en el primer guion separado por espacios (` - `, ` – `, ` — `) y se descarta lo que sigue. Los guiones dentro de una palabra no cortan. Sin título ni dirección, "Buscar" en `inkMuted`. Si aun así no cabe, termina en "…".
 - Progreso de carga: línea de `progressHeight` con el degradado de marca en el borde inferior, dentro del radio.
 
-### `Glass` — vidrio esmerilado (experimental)
-- **Siempre opcional:** apagada por defecto y no forma parte del diseño de Mitis; el aspecto normal (los tonos de Configuración en cada tema) es el que vale. Lo enciende Configuración → Apariencia, «Transparencia con desenfoque (experimental)» (`Settings.glassEffect`, apagada por defecto; `Theme.glassEnabled`). La fila dice si la ventana se dibuja con la GPU y con qué API (OpenGL, Direct3D 11/12, Vulkan, Metal); sin GPU, el interruptor está desactivado.
+### `Glass` — vidrio esmerilado
+- **Siempre opcional:** apagada por defecto y no forma parte del diseño de Mitis; el aspecto normal (los tonos de Configuración en cada tema) es el que vale. Lo enciende Configuración → Apariencia, «Transparencia con desenfoque» (`Settings.glassEffect`, apagada por defecto; `Theme.glassEnabled`). La fila dice si la ventana se dibuja con la GPU y con qué API (OpenGL, Direct3D 11/12, Vulkan, Metal); sin GPU, el interruptor está desactivado.
 - **En toda la interfaz**, a través de `Surface` (el fondo de los controles y tarjetas): barra de título, campo de dirección y botones, pestaña del borde, pestaña y reproductor desplegado, buscar en la página, zoom, avisos (`Notice`, pantalla completa), listas desplegables, diálogos de las páginas, tooltips, barras de la captura de pantalla; y en las páginas propias, el buscador, los accesos rápidos y las noticias de la nueva pestaña, las tarjetas de Configuración y las de las novedades.
 - **Qué se difumina:** el fondo más cercano (`GlassBackdrop`): en la nueva pestaña, Configuración y novedades, su propio fondo (con la imagen propia, si la hay); en los diálogos de una pestaña, la web; en los controles de la ventana, las páginas; en las listas desplegables, `Main.glassBackdrop` (Configuración si está abierta; si no, las páginas).
 - **Fondos:** con el vidrio, `ThemeBackground` añade `GlassAurora`: tres manchas radiales de `brand1`, `brand2` y `brandLight1` (opacidad `glassAuroraOpacity`), para que el vidrio tenga color que difuminar.
@@ -555,7 +529,7 @@ Window (bgBase, sin marco)
 - El **anillo del botón** (panel cerrado) suma las que siguen en curso: lo recibido entre el total de todas (indeterminado si alguna no lo dice), en `inkMuted` si están todas en pausa.
 - `ProgressBar` (`value` 0..1, `indeterminate`) es reutilizable.
 
-### Listas desplegables (`TabsPopup`, `OptionsPopup`)
+### Listas desplegables (`OptionsPopup`, `TabMenu`, …)
 - Fondo `PopupBackground`: `surfacePopup`, borde `hairlineStrong`, radio `radius`.
 - Las etiquetas largas se recortan con "…"; nunca se montan sobre el texto de la derecha (atajo, "Próximamente").
 - Filas de `popupRowHeight`, radio `radiusSmall`; hover `tintHover`, activa `tintActive`.

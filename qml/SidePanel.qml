@@ -6,14 +6,14 @@ import "urls.js" as Urls
 
 // Panel lateral: el diseño normal de Mitis. Flota en el borde izquierdo, de
 // arriba abajo, sobre la página. De arriba abajo: navegación, marcadores y
-// opciones; el campo de dirección; las esenciales en tarjetas; la lista de
-// pestañas con su título (se desplaza si no cabe) y «Nueva pestaña»; y abajo
+// opciones; el campo de dirección; las esenciales en tarjetas; «Nueva
+// pestaña» y la lista de pestañas con su título (se desplaza si no cabe); y abajo
 // descargas (mientras las hay), historial, Configuración y actualizar. Lo
 // muestra Main y se recoge solo en el botón circular de arriba a la izquierda
 // (PanelButton). Clic derecho en el fondo del panel: modo compacto (el
 // carril, SideRail; también en Configuración). Clic en una fila: ir a la
-// pestaña; clic central: cerrarla; clic derecho: la lista de pestañas
-// completa (fijar, esenciales, ordenar).
+// pestaña; clic central: cerrarla; clic derecho: su menú (TabMenu: esenciales,
+// fijar, silenciar, mover…).
 Item {
     id: root
 
@@ -65,7 +65,8 @@ Item {
     signal essentialRemoved(int index)
     signal tabMuteToggled(int index)
     signal newTabRequested()
-    signal tabsRequested()
+    // Clic derecho en una pestaña: su menú, en (x, y) de la ventana
+    signal tabMenuRequested(int index, real x, real y)
     signal backRequested()
     signal forwardRequested()
     signal reloadRequested()
@@ -294,7 +295,10 @@ Item {
                     TapHandler {
                         acceptedButtons: Qt.RightButton
                         gesturePolicy: TapHandler.ReleaseWithinBounds
-                        onTapped: root.tabsRequested()
+                        onTapped: eventPoint => {
+                            const point = tile.mapToItem(null, eventPoint.position)
+                            root.tabMenuRequested(tile.index, point.x, point.y)
+                        }
                     }
                     Tooltip {
                         below: true
@@ -358,6 +362,8 @@ Item {
             required property bool pinned
             required property bool audible
             required property bool muted
+            required property int microphone
+            required property int camera
             required property string lifecycle
 
             readonly property bool essential: index < root.essentialCount
@@ -410,6 +416,19 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
 
+                    // Usa el micrófono o la cámara (rojo) o los tiene silenciados
+                    Item {
+                        visible: row.microphone > 0 || row.camera > 0
+                        width: root.rowHeight - Theme.spacing
+                        height: width
+                        Icon {
+                            anchors.centerIn: parent
+                            name: row.microphone > 0 && row.camera > 0 ? "camera-microphone"
+                                : row.camera > 0 ? "camera" : "microphone"
+                            size: root.smallIconSize
+                            color: row.microphone === 2 || row.camera === 2 ? Colors.dangerStrong : Colors.inkMuted
+                        }
+                    }
                     // Suena o está silenciada: clic para silenciar o no
                     IconButton {
                         visible: row.audible || row.muted
@@ -464,7 +483,10 @@ Item {
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: root.tabsRequested()
+                onTapped: eventPoint => {
+                    const point = row.mapToItem(null, eventPoint.position)
+                    root.tabMenuRequested(row.index, point.x, point.y)
+                }
             }
             // El título entero, si no cabe
             Tooltip {
@@ -475,8 +497,8 @@ Item {
             }
         }
 
-        // «Nueva pestaña», tras la última
-        footer: Item {
+        // «Nueva pestaña», siempre la primera
+        header: Item {
             width: ListView.view ? ListView.view.width : 0
             height: root.rowHeight
 

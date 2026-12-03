@@ -12,8 +12,8 @@ import "urls.js" as Urls
 // Es el modo compacto del panel lateral (SidePanel; Settings.compactPanel):
 // siempre a la vista. Arriba, mientras una página usa el micrófono o la
 // cámara, su aviso (en Wayland es el único que se ve).
-// Clic en un icono: ir a la pestaña; clic central: cerrarla; clic derecho: la
-// lista de pestañas completa. Con el ratón quieto sobre un icono sale una ✕
+// Clic en un icono: ir a la pestaña; clic central: cerrarla; clic derecho: su
+// menú (TabMenu). Con el ratón quieto sobre un icono sale una ✕
 // en su esquina (cerrar la pestaña o quitar la esencial).
 Item {
     id: root
@@ -59,8 +59,8 @@ Item {
     signal tabCloseRequested(int index)
     signal essentialRemoved(int index)
     signal newTabRequested()
-    // Lista de pestañas completa (clic derecho)
-    signal tabsRequested()
+    // Clic derecho en una pestaña: su menú, en (x, y) de la ventana
+    signal tabMenuRequested(int index, real x, real y)
     signal backRequested()
     signal forwardRequested()
     signal reloadRequested()
@@ -204,7 +204,10 @@ Item {
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: root.tabsRequested()
+                onTapped: eventPoint => {
+                    const point = tab.mapToItem(null, eventPoint.position)
+                    root.tabMenuRequested(tab.index, point.x, point.y)
+                }
             }
             Tooltip {
                 beside: true
@@ -287,10 +290,6 @@ Item {
             tooltip: "Nueva pestaña"
             shortcut: "Ctrl+T"
             onClicked: root.newTabRequested()
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                onTapped: root.tabsRequested()
-            }
         }
 
         Separator {}

@@ -1114,6 +1114,43 @@ Window {
     // lista de pestañas (y de las fijadas) y va al final de las esenciales;
     // al quitarla, vuelve al principio de las normales
     readonly property bool essentialsFull: essentialCount >= Theme.essentialsMax
+
+    // Menú de una pestaña (TabMenu): lo que se sabe de ella al abrirlo y la
+    // posición (x, y de la ventana) donde se pulsó
+    property var tabMenuInfo: ({ index: -1, x: 0, y: 0 })
+    function openTabMenu(index, x, y) {
+        const tab = tabs.get(index)
+        // Solo se mueve dentro de su grupo (como moveTab())
+        const first = tab.essential ? 0 : tab.pinned ? essentialCount : essentialCount + pinnedCount
+        const last = tab.essential ? essentialCount - 1 : tab.pinned ? essentialCount + pinnedCount - 1 : tabs.count - 1
+        tabMenuInfo = {
+            index: index, x: x, y: y, essential: tab.essential, pinned: tab.pinned, muted: tab.muted,
+            special: tab.special !== "", canMoveUp: index > first, canMoveDown: index < last
+        }
+        tabMenu.open()
+    }
+    function tabMenuAction(index, action) {
+        if (index < 0 || index >= tabs.count)
+            return
+        const tab = tabs.get(index)
+        if (action === "essential") {
+            setTabEssential(index, !tab.essential)
+        } else if (action === "pin") {
+            setTabPinned(index, !tab.pinned)
+        } else if (action === "mute") {
+            const view = views.itemAt(index) as BrowserTab
+            if (view)
+                view.muted = !view.muted
+        } else if (action === "up") {
+            moveTab(index, index - 1)
+        } else if (action === "down") {
+            moveTab(index, index + 1)
+        } else if (action === "reopen") {
+            reopenClosedTab()
+        } else if (action === "close") {
+            closeTab(index)
+        }
+    }
     function setTabEssential(index, essential) {
         const tab = tabs.get(index)
         if (tab.essential === essential || tab.special !== "" || (essential && essentialsFull))
@@ -1174,15 +1211,15 @@ Window {
     // Controles visibles (el panel lateral o, en compacto, carril y
     // dirección). Se ocultan solos `controlsHold` después de dejar de
     // usarlos, para no tapar la página: no vuelven al pasar por el borde ni
-    // al desplazar la página, solo con el botón flotante de arriba
-    // (PanelButton), al pulsarlo o con el ratón encima un momento. Los
+    // al desplazar la página: con el ratón un momento en la esquina de arriba
+    // a la izquierda o con Ctrl+Mayús+A. Los
     // mantiene a la vista tener el ratón encima, escribir en la dirección o
     // una lista suya abierta; `revealControls` los fuerza (p. ej. Ctrl+L).
     // En F11, como antes: el borde inferior los muestra.
     property bool revealControls: false
     readonly property bool controlsInUse: revealControls || barHover.hovered || railHover.hovered || bottomBar.editing
         || panelHover.hovered || sidePanel.editing
-        || tabsPopup.opened || bookmarksPopup.opened || optionsPopup.opened || siteInfoPopup.opened
+        || tabMenu.opened || bookmarksPopup.opened || optionsPopup.opened || siteInfoPopup.opened
         || historyPopup.opened || downloadsPopup.opened || downloadPanel.opened || updatePopup.opened
     // A la vista fuera de F11; al abrir Mitis también (para saber dónde están)
     property bool controlsAwake: true
@@ -1207,8 +1244,9 @@ Window {
         : controlsAwake || (compactPanel && (showingNewTabPage || showingReleaseNotes)))
     onShowingNewTabPageChanged: if (showingNewTabPage && !compactPanel && !controlsInUse) controlsAwake = false
 
-    // Panel lateral (SidePanel, el diseño normal), que se recoge solo en el
-    // botón circular de arriba a la izquierda (PanelButton), o, en compacto
+    // Panel lateral (SidePanel, el diseño normal), que se recoge solo sin
+    // dejar nada a la vista (vuelve desde la esquina de arriba a la izquierda
+    // o con Ctrl+Mayús+A), o, en compacto
     // (Settings.compactPanel: Configuración o clic derecho en el panel), el
     // carril (SideRail), siempre a la vista (salvo en F11, donde vuelve con
     // los controles), y la dirección abajo (BottomBar), que sí se oculta
@@ -1265,7 +1303,7 @@ Window {
         }
         // La página tapa toda la interfaz: nada queda abierto encima
         findBar.close()
-        tabsPopup.close()
+        tabMenu.close()
         bookmarksPopup.close()
         historyPopup.close()
         optionsPopup.close()
@@ -1514,7 +1552,7 @@ Window {
         onTabCloseRequested: index => win.closeTab(index)
         onEssentialRemoved: index => win.setTabEssential(index, false)
         onNewTabRequested: win.openNewTabPage()
-        onTabsRequested: tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
+        onTabMenuRequested: (index, x, y) => win.openTabMenu(index, x, y)
         onBackRequested: win.currentView.goBack()
         onForwardRequested: win.currentView.goForward()
         onReloadRequested: win.currentView.reload()
@@ -1531,8 +1569,8 @@ Window {
 
     // Panel lateral (el diseño normal): navegación, dirección, esenciales,
     // pestañas con título y, abajo, historial y Configuración. Sale del
-    // botón de arriba a la izquierda (crece desde su esquina) y vuelve a él
-    // al recogerse.
+    // esquina de arriba a la izquierda (crece desde ella) y vuelve a ella al
+    // recogerse.
     // Sus listas, como las del carril, se abren a su derecha, centradas con
     // su botón y sin salirse de la ventana (`margins`; besideControls())
     SidePanel {
@@ -1577,7 +1615,7 @@ Window {
             tab.muted = !tab.muted
         }
         onNewTabRequested: win.openNewTabPage()
-        onTabsRequested: tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
+        onTabMenuRequested: (index, x, y) => win.openTabMenu(index, x, y)
         onBackRequested: win.currentView.goBack()
         onForwardRequested: win.currentView.goForward()
         onReloadRequested: win.currentView.reload()
@@ -2050,33 +2088,26 @@ Window {
         margins: Theme.margin
     }
 
+    // Menú de una pestaña (clic derecho en el panel o en el carril), en el
+    // cursor y sin salirse de la ventana
     LazyPopup {
-        id: tabsPopup
+        id: tabMenu
         popup: Component {
-            TabsPopup {
-                parent: win.controlsItem
-                x: parent.width + Theme.floatingMargin
-                y: (parent.height - height) / 2
-                margins: Theme.margin
-                tabs: tabs
-                currentIndex: win.currentIndex
-                closedCount: win.closedTabs.length
-                pinnedCount: win.pinnedCount
-                essentialCount: win.essentialCount
+            TabMenu {
+                readonly property var info: win.tabMenuInfo
+                parent: win.contentItem
+                x: Math.max(Theme.margin, Math.min(info.x, parent.width - width - Theme.margin))
+                y: Math.max(Theme.margin, Math.min(info.y, parent.height - height - Theme.margin))
+                index: info.index
+                essential: info.essential
+                pinned: info.pinned
+                muted: info.muted
+                special: info.special
+                canMoveUp: info.canMoveUp
+                canMoveDown: info.canMoveDown
                 essentialsFull: win.essentialsFull
-                onTabPinToggled: index => win.setTabPinned(index, !tabs.get(index).pinned)
-                onTabEssentialRequested: index => win.setTabEssential(index, true)
-                onTabMoveRequested: (from, to) => win.moveTab(from, to)
-                onReopenRequested: win.reopenClosedTab()
-                onTabSelected: index => win.selectTab(index)
-                onTabCloseRequested: index => win.closeTab(index)
-                onTabMuteToggled: index => {
-                    const tab = views.itemAt(index) as BrowserTab
-                    tab.muted = !tab.muted
-                }
-                onNewTabRequested: {
-                    win.openNewTabPage()
-                }
+                closedCount: win.closedTabs.length
+                onActionSelected: action => win.tabMenuAction(index, action)
             }
         }
     }
@@ -2280,19 +2311,37 @@ Window {
         onResetRequested: win.zoomBy(0)
     }
 
-    // Con el panel recogido: botón circular arriba a la izquierda (donde
-    // empieza el panel) que, al pulsarlo o con el ratón encima un momento, lo
-    // vuelve a mostrar (no en compacto, en pantalla completa ni con Configuración)
+    // Con el panel recogido no queda nada a la vista (las páginas suelen
+    // tener su menú en esa esquina): vuelve con el ratón `panelRevealDelay`
+    // en la esquina de arriba a la izquierda (sin bloquear la página: sigue
+    // recibiendo el ratón y los clics) o con Ctrl+Mayús+A
+    Item {
+        z: 2
+        y: win.topInset
+        width: Theme.panelRevealCorner
+        height: Theme.panelRevealCorner
+        visible: !win.compactPanel && !win.controlsShown && !win.immersive && !win.settingsOpen
+        HoverHandler { id: panelCornerHover }
+        Timer {
+            interval: Theme.panelRevealDelay
+            running: panelCornerHover.hovered && parent.visible
+            onTriggered: {
+                win.controlsAwake = true
+                controlsHold.restart()
+            }
+        }
+    }
+    // Mientras una página usa el micrófono o la cámara, su aviso en esa
+    // esquina (en compacto lo lleva el carril); al pulsarlo, vuelve el panel
     PanelButton {
         id: panelButton
         z: 1
         x: Theme.floatingMargin
         y: Theme.floatingMargin + win.topInset
-        tabCount: tabs.count
         microphone: CaptureIndicator.microphone
         camera: CaptureIndicator.camera
         visible: opacity > 0
-        opacity: !win.compactPanel && !win.controlsShown && !win.immersive && !win.settingsOpen ? 1 : 0
+        opacity: panelButton.capturing && !win.compactPanel && !win.controlsShown && !win.immersive && !win.settingsOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
         // Vuelven como al abrir Mitis: se van solos si no se usan
         onActivated: {
@@ -2530,9 +2579,15 @@ Window {
         sequence: "Ctrl+Shift+A"
         context: Qt.ApplicationShortcut
         enabled: win.ownsShortcuts
+        // Muestra u oculta el panel (en compacto, la dirección de abajo)
         onActivated: {
             win.closeSettings()
-            tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
+            if (win.controlsShown) {
+                win.controlsAwake = false
+            } else {
+                win.controlsAwake = true
+                controlsHold.restart()
+            }
         }
     }
     Shortcut {

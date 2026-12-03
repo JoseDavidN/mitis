@@ -5,6 +5,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+> Mitis, con el panel que se aparta del camino
+
+### Cambiado
+
+- Ya no hay botón redondo arriba a la izquierda: muchas páginas tienen su menú en esa esquina y estorbaba. Con el panel recogido no queda nada encima de la página; para que vuelva, deja el ratón un momento en la esquina de arriba a la izquierda o pulsa Ctrl+Mayús+A (que también lo recoge).
+- El aviso de micrófono y cámara sigue en esa esquina, pero solo mientras una página los está usando; al pulsarlo vuelve el panel. En la lista de pestañas, cada pestaña que los usa lleva también su icono.
+- Una sola lista de pestañas: la del panel. Ya no se abre otra lista aparte al hacer clic derecho o con Ctrl+Mayús+A.
+- Con el botón derecho sobre una pestaña (en el panel, en una esencial o en la columna del modo compacto) sale su menú: añadir o quitar de esenciales, fijar o soltar, silenciar, subir, bajar, reabrir la última pestaña cerrada y cerrarla.
+- «Nueva pestaña» es ahora la primera fila de la lista de pestañas del panel.
+- «Transparencia con desenfoque» (Configuración → Apariencia) ya no es una prueba: deja de llamarse experimental.
+- Con la transparencia, la barra de dirección dentro del panel ya no lleva un segundo velo encima del del panel, y los botones ocultos no gastan nada en difuminar lo de detrás.
+- Las actualizaciones se descargan ahora de mitis.startcode.com.co.
+
+## [0.27.0] - 2026-12-02
+
 > Mitis, con un panel lateral y el vidrio en toda la ventana
 
 ### Añadido

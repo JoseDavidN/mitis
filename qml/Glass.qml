@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Mitis.Core
 
-// Vidrio esmerilado (experimental, Configuración → Apariencia): lo que hay
+// Vidrio esmerilado (opcional, Configuración → Apariencia): lo que hay
 // detrás del control, difuminado, con un velo morado encima, un brillo que
 // se apaga hacia abajo y un canto claro (glassmorfismo), recortado con la
 // forma del control. Como el reproductor de Apple Music en la web.
@@ -43,13 +43,19 @@ Item {
     readonly property bool gpu: graphicsApi !== "" ? graphicsApi !== "software"
                               : GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
     readonly property Item backdrop: Theme.glassEnabled && gpu && Window.window && root.parent ? findBackdrop() : null
-    // Nunca en las ventanas privadas: su negro mate no lleva brillos
+    // Nunca en las ventanas privadas: su negro mate no lleva brillos. Con el
+    // control oculto (un botón plano, un panel recogido), sin copiar nada
     readonly property bool active: Theme.glassEnabled && gpu && backdrop !== null && !Colors.privateWindow
+                                   && root.parent !== null && root.parent.visible
 
-    // El fondo que se ve detrás de este control, o null
+    // El fondo que se ve detrás de este control, o null. Dentro de otro
+    // control que ya es de vidrio (el campo de dirección dentro del panel),
+    // tampoco: se vería un velo sobre otro; queda su relleno, translúcido
     function findBackdrop() {
         for (let child = root, item = root.parent; item; child = item, item = item.parent) {
             if (item["glassBackdrop"] === true)
+                return null
+            if (item !== root.parent && item["glassActive"] === true)
                 return null
             for (const sibling of item.children) {
                 if (sibling !== child && sibling.glassBackdrop === true && sibling.visible)

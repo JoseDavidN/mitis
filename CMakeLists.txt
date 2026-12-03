@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(Mitis
-    VERSION 0.27.0
+    VERSION 0.28.0
     DESCRIPTION "Navegador web ligero, multiplataforma y con interfaz propia"
     LANGUAGES C CXX
 )
@@ -17,9 +17,9 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 
 # Servidor de descargas (sin barra final): version.txt y los paquetes. Mitis
-# lo consulta para actualizarse (src/updater.*). Pruebas: por IP, en la red
-# de Tailscale (/srv/docker/mitis-releases)
-set(MITIS_SERVIDOR "http://100.67.58.55/mitis" CACHE STRING "Servidor de descargas de Mitis")
+# lo consulta para actualizarse (src/updater.*). Para pruebas, MITIS_SERVIDOR
+# en el entorno (o -DMITIS_SERVIDOR=… al configurar) lo sustituye
+set(MITIS_SERVIDOR "https://mitis.startcode.com.co/download" CACHE STRING "Servidor de descargas de Mitis")
 
 # Windows: <windows.h> (memorymonitor.cpp) no debe definir min/max, y MSVC
 # debe leer el código como UTF-8 (textos con tildes)
@@ -290,7 +290,7 @@ set(MITIS_QML_FILES
     qml/Surface.qml
     qml/SurfaceShape.qml
     qml/ScreenshotOverlay.qml
-    qml/TabsPopup.qml
+    qml/TabMenu.qml
     qml/OptionsPopup.qml
     qml/PopupBackground.qml
     qml/PopupAction.qml
