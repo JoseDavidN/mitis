@@ -5,6 +5,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+> Mitis, con un panel lateral y el vidrio en toda la ventana
+
+### Añadido
+
+- Panel lateral: a la izquierda de la ventana, de arriba abajo, con atrás, adelante y recargar, los marcadores y las opciones; la barra de dirección; tus pestañas esenciales en tarjetas con su nombre; y la lista de pestañas abiertas con su título. Pulsa una para ir a ella; la ✕ de la derecha (o el botón central del ratón) la cierra, y el icono del altavoz la silencia. Al final, «Nueva pestaña», y abajo el historial y Configuración.
+- Cuando no lo usas, el panel se recoge solo en un botón redondo arriba a la izquierda, con el símbolo de Mitis y cuántas pestañas tienes abiertas. Para que vuelva, púlsalo o deja el ratón encima un momento. En una pestaña nueva empieza recogido.
+- Modo compacto: con el botón derecho del ratón sobre el panel (o en Configuración → Apariencia → «Panel compacto») pasa a ser una columna estrecha, solo con los iconos de las pestañas, que se queda siempre a la vista, y la barra de dirección vuelve abajo. Con el botón derecho sobre la columna, o con su último botón, vuelves al panel completo.
+
+### Cambiado
+
+- Ya no está la cápsula con el título de la página en el borde inferior: su lugar lo ocupa el botón redondo de arriba. El aviso de micrófono y cámara sale ahora en ese botón (en el modo compacto, arriba de la columna).
+- Con «Transparencia con desenfoque» (Configuración → Apariencia), todo Mitis tiene un aspecto de vidrio más marcado: además de difuminar lo de detrás, cada panel, lista y botón lleva un brillo claro arriba y un borde claro alrededor.
+- «Tamaño de los controles» (Configuración → Apariencia) cambia también el panel lateral y el botón redondo.
+
+## [0.26.0] - 2026-11-28
+
 > Mitis, con las pestañas a un lado
 
 ### Añadido

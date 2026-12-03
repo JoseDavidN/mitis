@@ -41,10 +41,11 @@ Historial con este esquema (ver [CHANGELOG.md](../CHANGELOG.md)):
 | 0.23.0 | Perfiles (un Mitis por perfil), atajos a las pestañas, notificaciones desde el arranque, llaves de acceso propias y con el móvil en Linux | `a75a089` |
 | 0.24.0 | Menos anuncios (scriptlets de uBlock, sobre todo en YouTube), recargar sin caché, suspender primero las pestañas que más ocupan | `0af73d8` |
 | 0.25.0 | Notificaciones push, Wayland en Hyprland (pasar al frente, pantalla encendida, aviso de micrófono y cámara), qt6ct, repaso de la interfaz y fin de la beta | `640c909` |
+| 0.26.0 | Carril lateral con las pestañas, dirección sola abajo y rediseño de lo que flota; sin reproductor propio en Linux | `6b7df50` |
 
 Las fases 0–2 van juntas en 0.2.0 porque entraron en un solo commit. Esas versiones no tienen etiqueta ni release: son anteriores al workflow de publicación. Si se quieren marcar, basta con etiquetas ligeras (`git tag v0.4.0 d6cfa89`); al subirlas no se publica nada porque esos commits no tienen `.github/workflows/`.
 
-**Versión actual: 0.26.0** (en desarrollo; la 0.25.0 ya tiene commit y se da por publicada). Interfaz nueva: carril lateral (`SideRail`) con esenciales, pestañas, navegación, marcadores y opciones; abajo solo el campo de dirección; sin reproductor propio en Linux. Trae cambios visibles: sube MENOR. Se publica al subir la etiqueta `v0.26.0`.
+**Versión actual: 0.27.0** (en desarrollo; la 0.26.0 ya tiene commit y se da por publicada). Panel lateral (`SidePanel`) con dirección, esenciales en tarjetas y pestañas con título; el carril pasa a ser su modo compacto (`Settings.compactPanel`); se recoge en un botón circular arriba a la izquierda (`PanelButton`, sustituye a `ControlsTab`); el carril (compacto) queda siempre a la vista; el vidrio gana brillo y canto claro. Trae funciones nuevas: sube MENOR. Se publica al subir la etiqueta `v0.27.0`.
 
 **Regla:** una versión con commit ya está desplegada. Lo siguiente que se haga va en una versión nueva, subida según lo que traiga (MENOR con funciones nuevas, PARCHE con solo correcciones), y su sección del CHANGELOG se escribe en lenguaje claro para quien no sabe de tecnología: es lo que se ve en la pestaña de novedades.
 

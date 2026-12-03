@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(Mitis
-    VERSION 0.26.0
+    VERSION 0.27.0
     DESCRIPTION "Navegador web ligero, multiplataforma y con interfaz propia"
     LANGUAGES C CXX
 )
@@ -306,6 +306,7 @@ set(MITIS_QML_FILES
     qml/News.qml
     qml/MediaTab.qml
     qml/SideRail.qml
+    qml/SidePanel.qml
     qml/MediaPlayerPopup.qml
     qml/FindBar.qml
     qml/ZoomIndicator.qml
@@ -326,7 +327,7 @@ set(MITIS_QML_FILES
     qml/PageRow.qml
     qml/MemoryPanel.qml
     qml/Avatar.qml
-    qml/ControlsTab.qml
+    qml/PanelButton.qml
     qml/BookmarksPopup.qml
     qml/HistoryPopup.qml
     qml/ResizeHandles.qml

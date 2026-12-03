@@ -1014,7 +1014,7 @@ FocusScope {
                     description: root.gpuRendering
                                  ? "La interfaz se vuelve de vidrio: deja ver lo de detrás, difuminado y teñido de morado."
                                  : "No disponible: Mitis se está dibujando sin GPU (" + root.graphicsApiName + ")."
-                    details: "Los controles, las listas, los avisos, los diálogos, la barra de título y las tarjetas y el buscador de la nueva pestaña y de Configuración dejan ver lo de detrás, difuminado, con un velo morado, y los fondos ganan manchas de color de la marca."
+                    details: "El panel lateral, las listas, los avisos, los diálogos, la barra de título y las tarjetas y el buscador de la nueva pestaña y de Configuración dejan ver lo de detrás, difuminado, con un velo morado, un brillo claro arriba y un canto claro alrededor, y los fondos ganan manchas de color de la marca."
                              + (root.gpuRendering
                                 ? " Se dibuja con la GPU (" + root.graphicsApiName + "). Si se ven transparentes pero sin difuminar, apágala."
                                 : "")
@@ -1052,9 +1052,19 @@ FocusScope {
                         onToggled: Settings.spellCheck = checked
                     }
                 }
+                SettingRow {
+                    title: "Panel compacto"
+                    description: "En lugar del panel con los títulos de las pestañas, una columna estrecha con sus iconos y la barra de dirección abajo."
+                    details: "También se cambia con el botón de abajo del panel y con el de abajo de la columna."
+
+                    Toggle {
+                        checked: Settings.compactPanel
+                        onToggled: Settings.compactPanel = checked
+                    }
+                }
                 ChoiceRow {
-                    title: "Tamaño de los controles de abajo"
-                    description: "Los botones y la barra de búsqueda de abajo (atrás, adelante, pestañas, marcadores, opciones…)."
+                    title: "Tamaño de los controles"
+                    description: "Los botones, las pestañas y la barra de dirección del panel lateral (atrás, adelante, marcadores, opciones…)."
                     options: root.controlsSizeOptions
                     isSelected: value => Settings.controlsSize === value
                     onChosen: value => Settings.controlsSize = value

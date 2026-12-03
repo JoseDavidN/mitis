@@ -1171,15 +1171,17 @@ Window {
     readonly property bool immersive: pageFullScreen || windowFullScreen
     property int visibilityBeforeFullScreen: Window.Windowed
 
-    // Controles inferiores visibles. Se ocultan solos `controlsHold` después
-    // de dejar de usarlos, para no tapar lo que las páginas tienen abajo
-    // (avisos de cookies, reproductores…): no vuelven al pasar por el borde
-    // ni al desplazar la página, solo con la pestaña del borde inferior
-    // (ControlsTab), al pulsarla. Los mantiene a la vista tener el ratón encima, escribir
-    // en la dirección o una lista suya abierta; `revealControls` los fuerza
-    // (p. ej. Ctrl+L). En F11, como antes: el borde inferior los muestra.
+    // Controles visibles (el panel lateral o, en compacto, carril y
+    // dirección). Se ocultan solos `controlsHold` después de dejar de
+    // usarlos, para no tapar la página: no vuelven al pasar por el borde ni
+    // al desplazar la página, solo con el botón flotante de arriba
+    // (PanelButton), al pulsarlo o con el ratón encima un momento. Los
+    // mantiene a la vista tener el ratón encima, escribir en la dirección o
+    // una lista suya abierta; `revealControls` los fuerza (p. ej. Ctrl+L).
+    // En F11, como antes: el borde inferior los muestra.
     property bool revealControls: false
     readonly property bool controlsInUse: revealControls || barHover.hovered || railHover.hovered || bottomBar.editing
+        || panelHover.hovered || sidePanel.editing
         || tabsPopup.opened || bookmarksPopup.opened || optionsPopup.opened || siteInfoPopup.opened
         || historyPopup.opened || downloadsPopup.opened || downloadPanel.opened || updatePopup.opened
     // A la vista fuera de F11; al abrir Mitis también (para saber dónde están)
@@ -1198,10 +1200,35 @@ Window {
         running: true
         onTriggered: if (!win.controlsInUse) win.controlsAwake = false
     }
-    // En la nueva pestaña no se ocultan: no hay página que tapar
+    // En compacto, en la nueva pestaña la dirección no se oculta (no hay
+    // página que tapar); el panel completo, en cambio, empieza recogido
     readonly property bool controlsShown: !settingsOpen && (immersive
         ? !pageFullScreen && (controlsInUse || revealHover.hovered)
-        : controlsAwake || showingNewTabPage || showingReleaseNotes)
+        : controlsAwake || (compactPanel && (showingNewTabPage || showingReleaseNotes)))
+    onShowingNewTabPageChanged: if (showingNewTabPage && !compactPanel && !controlsInUse) controlsAwake = false
+
+    // Panel lateral (SidePanel, el diseño normal), que se recoge solo en el
+    // botón circular de arriba a la izquierda (PanelButton), o, en compacto
+    // (Settings.compactPanel: Configuración o clic derecho en el panel), el
+    // carril (SideRail), siempre a la vista (salvo en F11, donde vuelve con
+    // los controles), y la dirección abajo (BottomBar), que sí se oculta
+    readonly property bool compactPanel: Settings.compactPanel
+    readonly property bool panelShown: controlsShown && !compactPanel
+    readonly property bool barShown: controlsShown && compactPanel
+    readonly property bool railShown: compactPanel && !settingsOpen
+        && (immersive ? controlsShown : true)
+    readonly property Item controlsItem: compactPanel ? sideRail : sidePanel
+    // Alto que ocupa arriba la barra de título mientras se ve (el panel y el
+    // botón bajan con ella)
+    readonly property real topInset: titleBar.visible ? Math.max(0, titleBar.y + titleBar.height) : 0
+    // Posición x, en `item` (un botón del panel o del carril), justo a la
+    // derecha del panel o del carril: ahí se abren sus listas
+    function besideControls(item) {
+        if (!item)
+            return 0
+        const corner = item.mapToItem(win.contentItem, 0, 0)
+        return controlsItem.x + controlsItem.width + Theme.floatingMargin - corner.x
+    }
 
     onImmersiveChanged: {
         if (immersive) {
@@ -1416,12 +1443,12 @@ Window {
         // Al escribir no llega hasta el carril lateral
         sideInset: sideRail.width + Theme.floatingMargin
 
-        // Pantalla completa: se oculta con fundido y bajando un poco
-        visible: win.controlsShown || opacity > 0
-        opacity: win.controlsShown ? 1 : 0
+        // Solo en compacto. Se oculta con fundido y bajando un poco
+        visible: win.barShown || opacity > 0
+        opacity: win.barShown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
         transform: Translate {
-            y: win.controlsShown ? 0 : Theme.spacing
+            y: win.barShown ? 0 : Theme.spacing
             Behavior on y {
                 NumberAnimation { duration: Theme.durationBase; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
             }
@@ -1469,12 +1496,14 @@ Window {
         updateAvailable: !win.privateMode && Updates.available !== ""
         download: downloadPanel.item
         downloadPanelOpen: downloadPanel.visible
+        microphone: CaptureIndicator.microphone
+        camera: CaptureIndicator.camera
 
-        visible: win.controlsShown || opacity > 0
-        opacity: win.controlsShown ? 1 : 0
+        visible: win.railShown || opacity > 0
+        opacity: win.railShown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
         transform: Translate {
-            x: win.controlsShown ? 0 : -Theme.spacing
+            x: win.railShown ? 0 : -Theme.spacing
             Behavior on x {
                 NumberAnimation { duration: Theme.durationBase; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
             }
@@ -1497,10 +1526,78 @@ Window {
                           : historyPopup.opened ? historyPopup.close()
                           : optionsPopup.opened ? optionsPopup.close() : optionsPopup.open()
         onUpdateRequested: updatePopup.opened ? updatePopup.close() : updatePopup.open()
+        onFullRequested: Settings.compactPanel = false
     }
-    // Las listas del carril se abren a su derecha, centradas con su botón y
-    // sin salirse de la ventana (`margins`)
-    readonly property real railPopupX: Theme.railPadding + Theme.floatingMargin
+
+    // Panel lateral (el diseño normal): navegación, dirección, esenciales,
+    // pestañas con título y, abajo, historial y Configuración. Sale del
+    // botón de arriba a la izquierda (crece desde su esquina) y vuelve a él
+    // al recogerse.
+    // Sus listas, como las del carril, se abren a su derecha, centradas con
+    // su botón y sin salirse de la ventana (`margins`; besideControls())
+    SidePanel {
+        id: sidePanel
+        z: 1
+        x: Theme.floatingMargin
+        y: Theme.floatingMargin + win.topInset
+        height: parent.height - y - Theme.floatingMargin
+
+        tabs: tabs
+        essentialCount: win.essentialCount
+        currentIndex: win.currentIndex
+        canGoBack: win.currentView ? win.currentView.canGoBack : false
+        canGoForward: win.currentView ? win.currentView.canGoForward : false
+        loading: win.currentView ? win.currentView.loading : false
+        bookmarked: win.currentView !== null && Bookmarks.urls.indexOf(win.currentView.url.toString()) >= 0
+        downloadsShown: downloadPanel.active
+        updateAvailable: !win.privateMode && Updates.available !== ""
+        download: downloadPanel.item
+        downloadPanelOpen: downloadPanel.visible
+        privateMode: win.privateMode
+        currentUrl: bottomBar.currentUrl
+        pageTitle: bottomBar.pageTitle
+        loadProgress: bottomBar.loadProgress
+        security: bottomBar.security
+
+        visible: win.panelShown || opacity > 0
+        opacity: win.panelShown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
+        transformOrigin: Item.TopLeft
+        scale: win.panelShown ? 1 : Theme.panelHiddenScale
+        Behavior on scale {
+            NumberAnimation { duration: Theme.durationBase; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+        }
+        HoverHandler { id: panelHover }
+
+        onTabSelected: index => win.selectTab(index)
+        onTabCloseRequested: index => win.closeTab(index)
+        onEssentialRemoved: index => win.setTabEssential(index, false)
+        onTabMuteToggled: index => {
+            const tab = views.itemAt(index) as BrowserTab
+            tab.muted = !tab.muted
+        }
+        onNewTabRequested: win.openNewTabPage()
+        onTabsRequested: tabsPopup.opened ? tabsPopup.close() : tabsPopup.open()
+        onBackRequested: win.currentView.goBack()
+        onForwardRequested: win.currentView.goForward()
+        onReloadRequested: win.currentView.reload()
+        onStopRequested: win.currentView.stop()
+        onDownloadsRequested: downloadPanel.opened ? downloadPanel.close() : downloadPanel.show()
+        onBookmarksRequested: bookmarksPopup.opened ? bookmarksPopup.close() : bookmarksPopup.open()
+        onOptionsRequested: downloadsPopup.opened ? downloadsPopup.close()
+                          : historyPopup.opened ? historyPopup.close()
+                          : optionsPopup.opened ? optionsPopup.close() : optionsPopup.open()
+        onHistoryRequested: historyPopup.opened ? historyPopup.close() : historyPopup.open()
+        onSettingsRequested: win.openSettings()
+        onUpdateRequested: updatePopup.opened ? updatePopup.close() : updatePopup.open()
+        onCompactRequested: Settings.compactPanel = true
+        onNavigateRequested: target => {
+            win.currentView.navigate(target)
+            win.currentView.focusPage()
+        }
+        onTabRequested: (index, url) => win.switchToTab(index, url)
+        onSiteInfoRequested: siteInfoPopup.opened ? siteInfoPopup.close() : siteInfoPopup.open()
+    }
 
     Item {
         id: pages
@@ -1947,8 +2044,8 @@ Window {
     // Descargas en curso: se abre solo al empezar y al terminar cada una
     DownloadPanel {
         id: downloadPanel
-        parent: sideRail.downloadsButton
-        x: parent.width + win.railPopupX
+        parent: win.compactPanel ? sideRail.downloadsButton : sidePanel.downloadsButton
+        x: win.besideControls(parent)
         y: (parent.height - height) / 2
         margins: Theme.margin
     }
@@ -1957,7 +2054,7 @@ Window {
         id: tabsPopup
         popup: Component {
             TabsPopup {
-                parent: sideRail
+                parent: win.controlsItem
                 x: parent.width + Theme.floatingMargin
                 y: (parent.height - height) / 2
                 margins: Theme.margin
@@ -1989,8 +2086,8 @@ Window {
         id: bookmarksPopup
         popup: Component {
             BookmarksPopup {
-                parent: sideRail.bookmarksButton
-                x: parent.width + win.railPopupX
+                parent: win.compactPanel ? sideRail.bookmarksButton : sidePanel.bookmarksButton
+                x: win.besideControls(parent)
                 y: (parent.height - height) / 2
                 margins: Theme.margin
                 pageUrl: win.currentView && !win.showingNewTabPage ? win.currentView.url.toString() : ""
@@ -2006,9 +2103,10 @@ Window {
         id: siteInfoPopup
         popup: Component {
             SiteInfoPopup {
-                parent: bottomBar.addressField
+                // Encima del campo de abajo o, en el panel, debajo del suyo
+                parent: win.compactPanel ? bottomBar.addressField : sidePanel.addressField
                 x: 0
-                y: -height - Theme.floatingMargin
+                y: win.compactPanel ? -height - Theme.floatingMargin : parent.height + Theme.floatingMargin
                 pageUrl: win.currentView && !win.showingNewTabPage ? win.currentView.url.toString() : ""
                 pageTitle: win.currentView ? win.currentView.title : ""
                 pageIcon: win.displayIcon(win.currentView)
@@ -2026,8 +2124,8 @@ Window {
         id: historyPopup
         popup: Component {
             HistoryPopup {
-                parent: sideRail.optionsButton
-                x: parent.width + win.railPopupX
+                parent: win.compactPanel ? sideRail.optionsButton : sidePanel.historyButton
+                x: win.besideControls(parent)
                 y: (parent.height - height) / 2
                 margins: Theme.margin
                 closedCount: win.closedTabs.length
@@ -2043,8 +2141,8 @@ Window {
         id: updatePopup
         popup: Component {
             UpdatePopup {
-                parent: sideRail.updateButton
-                x: parent.width + win.railPopupX
+                parent: win.compactPanel ? sideRail.updateButton : sidePanel.updateButton
+                x: win.besideControls(parent)
                 y: (parent.height - height) / 2
                 margins: Theme.margin
             }
@@ -2055,10 +2153,10 @@ Window {
         id: optionsPopup
         popup: Component {
             OptionsPopup {
-                parent: sideRail.optionsButton
+                parent: win.compactPanel ? sideRail.optionsButton : sidePanel.optionsButton
                 performanceMonitor: Settings.performanceMonitor
                 privateMode: win.privateMode
-                x: parent.width + win.railPopupX
+                x: win.besideControls(parent)
                 y: (parent.height - height) / 2
                 margins: Theme.margin
                 onOptionSelected: key => {
@@ -2089,8 +2187,8 @@ Window {
         id: downloadsPopup
         popup: Component {
             DownloadsPopup {
-                parent: sideRail.optionsButton
-                x: parent.width + win.railPopupX
+                parent: win.compactPanel ? sideRail.optionsButton : sidePanel.optionsButton
+                x: win.besideControls(parent)
                 y: (parent.height - height) / 2
                 margins: Theme.margin
             }
@@ -2145,8 +2243,8 @@ Window {
         anchors.top: titleBar.bottom
         anchors.topMargin: Theme.floatingMargin
         anchors.left: parent.left
-        // A la derecha del carril lateral mientras se ve
-        anchors.leftMargin: Theme.margin + (sideRail.visible ? sideRail.width + Theme.floatingMargin : 0)
+        // A la derecha del panel o del carril mientras se ve
+        anchors.leftMargin: Theme.margin + (win.controlsItem.visible ? win.controlsItem.width + Theme.floatingMargin : 0)
         active: Settings.performanceMonitor
         readonly property MemoryPanel panel: item as MemoryPanel
 
@@ -2182,22 +2280,22 @@ Window {
         onResetRequested: win.zoomBy(0)
     }
 
-    // Con los controles ocultos: pestaña con el título de la página que, al
-    // pulsarla, los vuelve a mostrar (no en pantalla completa ni con Configuración)
-    ControlsTab {
-        id: controlsTab
+    // Con el panel recogido: botón circular arriba a la izquierda (donde
+    // empieza el panel) que, al pulsarlo o con el ratón encima un momento, lo
+    // vuelve a mostrar (no en compacto, en pantalla completa ni con Configuración)
+    PanelButton {
+        id: panelButton
         z: 1
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.controlsTabMargin
-        title: bottomBar.pageTitle
+        x: Theme.floatingMargin
+        y: Theme.floatingMargin + win.topInset
+        tabCount: tabs.count
         microphone: CaptureIndicator.microphone
         camera: CaptureIndicator.camera
         visible: opacity > 0
-        opacity: !win.controlsShown && !win.immersive && !win.settingsOpen ? 1 : 0
+        opacity: !win.compactPanel && !win.controlsShown && !win.immersive && !win.settingsOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationBase } }
         // Vuelven como al abrir Mitis: se van solos si no se usan
-        onClicked: {
+        onActivated: {
             win.controlsAwake = true
             controlsHold.restart()
         }
@@ -2380,7 +2478,10 @@ Window {
             // En F11 la barra está oculta: se muestra antes de darle el foco
             win.closeSettings()
             win.revealControls = true
-            bottomBar.focusAddress()
+            if (win.compactPanel)
+                bottomBar.focusAddress()
+            else
+                sidePanel.focusAddress()
             win.revealControls = false
         }
     }

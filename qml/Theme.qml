@@ -262,6 +262,13 @@ QtObject {
     // difuminado (como Apple)
     readonly property int glassBlur: 48
     readonly property real glassSaturation: 0.3
+    // Glassmorfismo sobre el velo: brillo blanco (arriba, a un tercio y
+    // abajo), canto claro alrededor y reflejo del filo superior
+    readonly property real glassSheenTop: dark ? 0.14 : 0.40
+    readonly property real glassSheenMiddle: dark ? 0.05 : 0.18
+    readonly property real glassSheenBottom: dark ? 0.02 : 0.08
+    readonly property real glassRim: dark ? 0.16 : 0.55
+    readonly property real glassEdgeLight: dark ? 0.45 : 0.9
     // Manchas de color de la marca en el fondo de las páginas propias
     // (GlassAurora), para que el vidrio tenga algo que difuminar
     readonly property real glassAuroraOpacity: dark ? 0.32 : 0.22
@@ -441,6 +448,29 @@ QtObject {
     readonly property int railCloseSize: 16
     readonly property int railCloseIconSize: 9
     readonly property int railCloseDelay: 500
+    // Panel lateral (SidePanel, el diseño normal; el carril es su modo
+    // compacto): ancho, radio, margen interior, separación entre bloques,
+    // fila de una pestaña (alto y hueco entre filas), tarjeta de una esencial
+    // y ancho de las sugerencias de la dirección (más que el panel: salen
+    // sobre la página)
+    readonly property int panelWidth: 280
+    readonly property int panelRadius: 22
+    readonly property int panelPadding: 10
+    readonly property int panelSpacing: 8
+    readonly property int panelRowHeight: 34
+    readonly property int panelRowGap: 2
+    readonly property int panelTileHeight: 44
+    readonly property int panelSuggestionsWidth: 520
+    // Botón circular de arriba a la izquierda en el que se recoge el panel
+    // (PanelButton): diámetro con los controles de tamaño normal (crece con
+    // controlsScales), tamaño del símbolo de Mitis, alto de su insignia con las pestañas abiertas y cuánto
+    // hay que dejar el ratón encima para que vuelva sin pulsar
+    readonly property int panelButtonSize: 38
+    readonly property int panelButtonIconSize: 22
+    readonly property int panelBadgeSize: 16
+    readonly property int panelButtonHoverDelay: 350
+    // Escala desde la que crece el panel al salir del botón (y a la que vuelve)
+    readonly property real panelHiddenScale: 0.92
     readonly property int mediaPlayerWidth: 272
     readonly property int mediaThumbSize: 44
     readonly property int mediaButtonSize: 30
@@ -483,12 +513,6 @@ QtObject {
     // franja que la muestra va justo debajo del borde de redimensionar
     // (resizeGrip), con este alto de tolerancia
     readonly property int titleBarRevealTolerance: 10
-    // Pestaña del borde inferior con los controles ocultos (ControlsTab), con
-    // los controles de tamaño normal: crece con controlsScales como ellos
-    readonly property int controlsTabHeight: 26
-    readonly property int controlsTabMaxWidth: 320
-    // Separación entre esa cápsula y el borde inferior de la ventana
-    readonly property int controlsTabMargin: 6
 
     // ── Tipografía ───────────────────────────────────────────────────
     readonly property int fontSizeHeading: 24

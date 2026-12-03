@@ -27,6 +27,7 @@ const QString PasswordOfferSaveKey = QStringLiteral("Passwords/offerSave");
 const QString PasswordLengthKey = QStringLiteral("Passwords/length");
 const QString GlassEffectKey = QStringLiteral("Appearance/glassEffect");
 const QString GlassToneKey = QStringLiteral("Appearance/glassTone");
+const QString CompactPanelKey = QStringLiteral("Appearance/compactPanel");
 const QString LanguagesKey = QStringLiteral("Pages/languages");
 const QString BlockThirdPartyCookiesKey = QStringLiteral("Privacy/blockThirdPartyCookies");
 const QString ClearOnExitKey = QStringLiteral("Privacy/clearOnExit");
@@ -343,6 +344,17 @@ void Settings::setGlassEffect(bool value)
 {
     if (storeBool(GlassEffectKey, value, false))
         emit glassEffectChanged();
+}
+
+bool Settings::compactPanel() const
+{
+    return flag(CompactPanelKey, false);
+}
+
+void Settings::setCompactPanel(bool value)
+{
+    if (storeBool(CompactPanelKey, value, false))
+        emit compactPanelChanged();
 }
 
 int Settings::glassTone() const
@@ -807,7 +819,7 @@ void Settings::resetPreferences()
 {
     const QStringList keys = {
         SearchEngineKey, NewTabBackgroundKey, DownloadFolderKey, DevToolsKey, PerformanceMonitorKey, RestoreSessionKey,
-        StartupModeKey, StartupUrlKey, DefaultZoomKey, DarkPagesKey, HideScrollbarsKey, NavigationGesturesKey, SpellCheckKey, PreloadPagesKey, GlassEffectKey, GlassToneKey, LanguagesKey,
+        StartupModeKey, StartupUrlKey, DefaultZoomKey, DarkPagesKey, HideScrollbarsKey, NavigationGesturesKey, SpellCheckKey, PreloadPagesKey, GlassEffectKey, GlassToneKey, CompactPanelKey, LanguagesKey,
         BlockThirdPartyCookiesKey, ClearOnExitKey, DoNotTrackKey, HideLocalIpKey, HttpsUpgradeKey,
         JavascriptKey, ImagesKey, BlockPopupsKey, AutoplayKey, BlockedPermissionsKey, AskDownloadFolderKey,
         SuspendAfterKey, BlockAdsKey, StripTrackingParamsKey, ThemeKey, SecureDnsKey, SecureDnsProviderKey,
@@ -832,6 +844,7 @@ void Settings::resetPreferences()
     emit spellCheckChanged();
     emit glassEffectChanged();
     emit glassToneChanged();
+    emit compactPanelChanged();
     emit languagesChanged();
     emit blockThirdPartyCookiesChanged();
     emit clearOnExitChanged();

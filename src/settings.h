@@ -65,6 +65,9 @@ class Settings : public QObject
     Q_PROPERTY(bool spellCheck READ spellCheck WRITE setSpellCheck NOTIFY spellCheckChanged)
     // Experimental: controles de vidrio esmerilado (Glass), apagado por defecto
     Q_PROPERTY(bool glassEffect READ glassEffect WRITE setGlassEffect NOTIFY glassEffectChanged)
+    // Panel lateral compacto (solo los iconos de las pestañas y la dirección
+    // abajo) en lugar del completo; apagado por defecto
+    Q_PROPERTY(bool compactPanel READ compactPanel WRITE setCompactPanel NOTIFY compactPanelChanged)
     // Tono morado del velo del vidrio: 0 lavanda, 1 violeta, 2 profundo
     Q_PROPERTY(int glassTone READ glassTone WRITE setGlassTone NOTIFY glassToneChanged)
     // Idiomas preferidos de las páginas, en orden ("es", "en"…)
@@ -196,6 +199,8 @@ public:
     void setNavigationGestures(bool value);
     bool glassEffect() const;
     void setGlassEffect(bool value);
+    bool compactPanel() const;
+    void setCompactPanel(bool value);
     int glassTone() const;
     void setGlassTone(int value);
     QStringList languages() const;
@@ -302,6 +307,7 @@ signals:
     void preloadPagesChanged();
     void passwordPreferencesChanged();
     void glassEffectChanged();
+    void compactPanelChanged();
     void glassToneChanged();
     void languagesChanged();
     void blockThirdPartyCookiesChanged();

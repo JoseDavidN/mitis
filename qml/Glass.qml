@@ -3,7 +3,8 @@ import QtQuick.Effects
 import Mitis.Core
 
 // Vidrio esmerilado (experimental, Configuración → Apariencia): lo que hay
-// detrás del control, difuminado, con un velo morado encima, recortado con la
+// detrás del control, difuminado, con un velo morado encima, un brillo que
+// se apaga hacia abajo y un canto claro (glassmorfismo), recortado con la
 // forma del control. Como el reproductor de Apple Music en la web.
 //
 // No se usa directamente: lo ponen Surface, el fondo de todos los controles
@@ -102,6 +103,40 @@ Item {
         radius: root.radius
         color: root.tint
         visible: root.shape === null
+    }
+    // Brillo del vidrio: blanco que se apaga de arriba abajo
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        visible: root.shape === null
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.glassSheenTop) }
+            GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, Theme.glassSheenMiddle) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.glassSheenBottom) }
+        }
+    }
+    // Canto claro alrededor (bajo el borde propio del control, si lo tiene)
+    // y, arriba, el reflejo de la luz en el filo
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        visible: root.shape === null
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, Theme.glassRim)
+    }
+    Rectangle {
+        x: Math.max(root.radius, root.height / 2)
+        y: 1
+        width: root.width - 2 * x
+        height: 1
+        visible: root.shape === null && width > 0
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
+            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.glassEdgeLight) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+        }
     }
     // Con forma propia, el velo también se recorta con ella
     MultiEffect {

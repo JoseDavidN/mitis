@@ -26,6 +26,13 @@ TextField {
 
     readonly property bool editing: activeFocus
 
+    // Sugerencias debajo del campo (en el panel lateral, arriba de la
+    // ventana) en lugar de encima, y su ancho si ha de ser mayor que el campo
+    property bool suggestionsBelow: false
+    property real suggestionsWidth: width
+    // Alineación del dominio en reposo (centrado abajo; a la izquierda en el panel)
+    property int restAlignment: Text.AlignHCenter
+
     // Tamaño de los controles de abajo (BottomBar.sizeScale): alto, letra,
     // iconos y botón del sitio crecen con él
     property real sizeScale: 1
@@ -247,7 +254,7 @@ TextField {
                 color: root.shortTitle ? Colors.inkStrong : Colors.inkMuted
                 font: root.font
                 elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: root.restAlignment
                 verticalAlignment: Text.AlignVCenter
                 opacity: root.editing ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
@@ -319,13 +326,14 @@ TextField {
             focus = false
     }
 
-    // Se abren hacia arriba, con el ancho del campo. No se quedan el foco:
-    // se sigue escribiendo en el campo.
+    // Se abren hacia arriba (o debajo, `suggestionsBelow`), con el ancho del
+    // campo o `suggestionsWidth`. No se quedan el foco: se sigue escribiendo
+    // en el campo.
     Popup {
         id: suggestionList
         visible: root.editing && root.suggestions.length > 0
-        y: -height - Theme.floatingMargin
-        width: root.width
+        y: root.suggestionsBelow ? root.height + Theme.floatingMargin : -height - Theme.floatingMargin
+        width: Math.max(root.width, root.suggestionsWidth)
         padding: Theme.spacing / 2
         focus: false
         closePolicy: Popup.NoAutoClose

@@ -7,7 +7,11 @@ import "urls.js" as Urls
 // Carril lateral: una cápsula vertical que flota en el borde izquierdo, sobre
 // la página. De arriba abajo: las esenciales, las pestañas (solo su icono; si
 // no caben, se desplazan) con el botón de nueva pestaña, la navegación y los
-// botones de marcadores y opciones (y, cuando tocan, descargas y actualizar).
+// botones de marcadores y opciones (y, cuando tocan, descargas y actualizar)
+// y el de volver al panel completo (también con clic derecho en su fondo).
+// Es el modo compacto del panel lateral (SidePanel; Settings.compactPanel):
+// siempre a la vista. Arriba, mientras una página usa el micrófono o la
+// cámara, su aviso (en Wayland es el único que se ve).
 // Clic en un icono: ir a la pestaña; clic central: cerrarla; clic derecho: la
 // lista de pestañas completa. Con el ratón quieto sobre un icono sale una ✕
 // en su esquina (cerrar la pestaña o quitar la esencial).
@@ -35,6 +39,10 @@ Item {
     property bool downloadPanelOpen: false
     // Hay una versión nueva de Mitis: botón de actualizar tras Opciones
     property bool updateAvailable: false
+    // Micrófono y cámara en uso (CaptureIndicator: 0 no, 1 silenciado, 2 sí)
+    property int microphone: 0
+    property int camera: 0
+    readonly property bool capturing: microphone > 0 || camera > 0
 
     // Tamaño elegido (Configuración → Apariencia), como los controles de abajo
     readonly property real sizeScale: Theme.controlsScales[Settings.controlsSize] ?? 1
@@ -61,6 +69,8 @@ Item {
     signal bookmarksRequested()
     signal optionsRequested()
     signal updateRequested()
+    // Volver al panel completo (SidePanel)
+    signal fullRequested()
 
     // Icono bajo el ratón y el que ya enseña su ✕ (tras `railCloseDelay`
     // quieto encima: al pasar o al pulsar deprisa no se cierra nada sin querer)
@@ -80,7 +90,8 @@ Item {
     }
 
     // Alto de lo que no es la lista de pestañas, para saber cuánto le queda
-    readonly property int fixedButtons: essentialCount + 6 + (downloadsShown ? 1 : 0) + (updateAvailable ? 1 : 0)
+    readonly property int fixedButtons: essentialCount + 7 + (downloadsShown ? 1 : 0) + (updateAvailable ? 1 : 0)
+                                        + (capturing ? 1 : 0)
     readonly property int separators: 2 + (essentialCount > 0 ? 1 : 0)
     readonly property real fixedHeight: fixedButtons * buttonSize + separators
                                         + (fixedButtons + separators) * Theme.railSpacing + 2 * Theme.railPadding
@@ -88,6 +99,13 @@ Item {
 
     width: buttonSize + 2 * Theme.railPadding
     height: column.height + 2 * Theme.railPadding
+
+    // Clic derecho en el fondo (no en una pestaña): panel completo
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: root.fullRequested()
+    }
 
     Surface {
         anchors.fill: parent
@@ -226,6 +244,18 @@ Item {
         width: root.buttonSize
         spacing: Theme.railSpacing
 
+        Item {
+            visible: root.capturing
+            width: root.buttonSize
+            height: root.buttonSize
+            Icon {
+                anchors.centerIn: parent
+                name: root.microphone > 0 && root.camera > 0 ? "camera-microphone"
+                    : root.camera > 0 ? "camera" : "microphone"
+                size: root.iconSize
+                color: root.microphone === 2 || root.camera === 2 ? Colors.dangerStrong : Colors.inkMuted
+            }
+        }
         Repeater {
             model: root.tabs
             delegate: tabDelegate
@@ -368,6 +398,16 @@ Item {
             iconSize: root.iconSize
             visible: root.updateAvailable
             onClicked: root.updateRequested()
+        }
+        IconButton {
+            width: root.buttonSize
+            height: root.buttonSize
+            iconSize: root.iconSize
+            flat: true
+            tooltipBeside: true
+            icon: "panel-full"
+            tooltip: "Panel completo"
+            onClicked: root.fullRequested()
         }
     }
 }
