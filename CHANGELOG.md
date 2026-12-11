@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [0.28.0] - 2026-12-10
+
 > Mitis, con el panel que se aparta del camino
 
 ### Cambiado
