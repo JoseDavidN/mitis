@@ -64,6 +64,35 @@ jobs:
           cache: true
           cache-key-prefix: ${{ env.QT_CACHE_PREFIX }}
 
+      # Encima del Qt oficial, antes de compilar Mitis y de empaquetar el AppImage.
+      # Sin esto, el AppImage no reproduce H.264 ni AAC y HBO Max, Netflix o
+      # Spotify fallan aunque Widevine esté (comprobado con el paquete mitis-bin).
+      # El archivo se compila en Ubuntu 24.04 (tools/codecs/compilar-linux.sh).
+      # Si el release aún no lo tiene, el trabajo sigue con el Qt oficial y deja
+      # un aviso: así no se rompe la compilación mientras se publica.
+      - name: Qt WebEngine con códecs propietarios
+        if: env.QT_CODECS_RELEASE != ''
+        env:
+          GH_TOKEN: ${{ secrets.QT_CODECS_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release download "$QT_CODECS_RELEASE" --repo "$QT_CODECS_REPO" --pattern "qtwebengine-codecs-*-linux-*.tar.xz" --dir codecs; then
+            echo "::warning::El release $QT_CODECS_RELEASE no tiene el Qt con códecs para Linux: el AppImage saldrá SIN H.264 ni AAC (docs/codecs.md, «Linux»)"
+            exit 0
+          fi
+          mkdir -p codecs/qt
+          tar -xJf codecs/qtwebengine-codecs-*-linux-*.tar.xz -C codecs/qt
+          # Misma versión exacta: Qt WebEngine usa API privada de Qt
+          qt=$("$QT_ROOT_DIR/bin/qmake" -query QT_VERSION)
+          if ! grep -qx "qt=$qt" codecs/qt/mitis-codecs.txt; then
+            echo "::error::El Qt con códecs no es para Qt $qt ($(tr '\n' ' ' < codecs/qt/mitis-codecs.txt)): ajusta la variable QT_VERSION"
+            exit 1
+          fi
+          # cp -a mezcla carpetas y conserva los enlaces simbólicos de las bibliotecas
+          cp -a codecs/qt/. "$QT_ROOT_DIR/"
+          rm -f "$QT_ROOT_DIR/mitis-codecs.txt"
+          echo "Qt WebEngine con códecs propietarios: $(tr '\n' ' ' < codecs/qt/mitis-codecs.txt)"
+
       - name: Compilar
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

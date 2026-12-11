@@ -147,8 +147,8 @@ installer/      Instalador de Windows (proyecto CMake aparte, Win32 + GDI+, sin 
                 src/instalacion.* (extraer, accesos, registro, desinstalar), empaquetar.ps1 (pega el ZIP al .exe)
 assets/branding/ Icono de Mitis (mitis-icon.svg → mitis.png, mitis.ico, mitis.icns; mitis.rc.in lo pone en Mitis.exe con los datos de la versión, que dan el nombre «Mitis» en las notificaciones; el .icns, en Mitis.app), logo completo (mitis-logo-dark/light.svg → .png, Configuración y nueva pestaña), solo el nombre (mitis-wordmark-dark/light.svg → .png, barra de título) y logo de StartCode (startcode.png; startcode-light.png para el tema Claro)
 packaging/macos/ Info.plist.in (abre http/https y HTML: navegador predeterminado)
-packaging/linux/ PKGBUILD (Arch, mitis-git), appimage.sh (+ apprun-sandbox.sh), mitis.desktop, mitis.svg (copia de mitis-icon.svg)
-.github/workflows/compilar.yml  En cada push a `main` o a `ajustes` (rama de cambios por probar antes del merge), Windows (instalador) y macOS (.dmg universal arm64 + x86_64, firma ad hoc, ventana con fondo assets/branding/dmg-fondo.svg vía create-dmg, icono assets/branding/mitis.icns); Linux (AppImage con el plugin de Wayland, copiado a mano en appimage.sh); release con etiqueta v* (instalador, .dmg y AppImage)
+packaging/linux/ PKGBUILD (Arch, mitis-git; Amatista compila el suyo, `mitis`, igual: contra el Qt de Arch, con códecs), appimage.sh (+ apprun-sandbox.sh), mitis.desktop, mitis.svg (copia de mitis-icon.svg)
+.github/workflows/compilar.yml  En cada push a `main` o a `ajustes` (rama de cambios por probar antes del merge), Windows (instalador) y macOS (.dmg universal arm64 + x86_64, firma ad hoc, ventana con fondo assets/branding/dmg-fondo.svg vía create-dmg, icono assets/branding/mitis.icns); Linux (AppImage con el plugin de Wayland, copiado a mano en appimage.sh; con `QT_CODECS_RELEASE` usa también el Qt WebEngine con códecs H.264/AAC de `tools/codecs/compilar-linux.sh`, que se compila en Ubuntu 24.04: sin él, HBO Max y similares fallan con `1K-0003`, ver docs/codecs.md); release con etiqueta v* (instalador, .dmg y AppImage)
 ```
 
 ## Diseño de la interfaz

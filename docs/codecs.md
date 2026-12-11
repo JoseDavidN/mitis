@@ -1,7 +1,7 @@
-# Códecs propietarios (H.264, AAC) en Windows y macOS
+# Códecs propietarios (H.264, AAC) en Windows, macOS y Linux
 
 Tarea de la Fase 6 (`docs/PLAN.md`, «Códecs propietarios»). Aquí se explica cómo obtener un
-Qt WebEngine con H.264 y AAC para Windows y macOS, y cómo hacer que GitHub Actions lo use
+Qt WebEngine con H.264 y AAC para Windows, macOS y Linux (AppImage), y cómo hacer que GitHub Actions lo use
 en lugar del oficial.
 
 **Para hacerlo con Claude Code en un Windows:** `tools/codecs/GUIA-CLAUDE-WINDOWS.md`
@@ -44,9 +44,16 @@ FEATURE_..._codecs=ON ───┘                                              
   audio sirven MP4 con H.264/AAC a los navegadores que lo anuncian; algunos solo eso).
   Spotify y Netflix además necesitan Widevine, que ya resuelve `src/widevine.*` (Fase 3):
   Widevine descifra, pero el motor tiene que saber decodificar lo descifrado.
-- **En Arch Linux no hace falta**: el paquete `qt6-webengine` de la distribución ya se
-  compila con códecs propietarios (y con Widevine). Tampoco se toca el trabajo `Linux` del
-  workflow, que solo comprueba que Mitis compila.
+- **Linux:** compilando Mitis contra el `qt6-webengine` de Arch no hace falta nada: ese
+  paquete ya trae códecs. Así lo hacen `mitis-git` (`packaging/linux/PKGBUILD`) y el
+  paquete `mitis` del repo `[amatista]` (`paquetes/mitis` del repositorio de Amatista:
+  compilado en su workflow desde la última etiqueta `v*` y recompilado cuando Arch sube
+  Qt; comprobado en 0.28.0: H.264 y AAC en `true`). Pero el **AppImage** se compila en
+  GitHub con el Qt oficial: sin H.264 ni AAC, HBO Max falla con el error `1K-0003`
+  aunque Widevine funcione (medido con el AppImage 0.28.0, entonces reempaquetado como
+  `mitis-bin` en Amatista: `MediaSource.isTypeSupported('video/mp4;codecs="avc1.640028"')`
+  y AAC en `false`; Widevine solo acepta VP9/AV1 con Opus). Por eso el trabajo `Linux` del
+  workflow también usa el Qt con códecs (ver «Linux» en «Compilar»).
 
 ## Requisitos
 
@@ -243,6 +250,40 @@ gh release create qt-codecs-6.11.2 --repo <usuario>/mitis-qt --prerelease \
 Los dos archivos van en el **mismo release** (los nombres los distinguen). Para el otro
 sistema, se puede añadir después: `gh release upload qt-codecs-6.11.2 <archivo> --repo …`.
 
+### Linux
+
+El AppImage se compila en Ubuntu 24.04 (glibc 2.39) y tiene que funcionar en esa glibc o
+una más nueva. Un Qt WebEngine compilado en una distribución más reciente (Arch) pediría
+una glibc que el runner no tiene: **compilar en Ubuntu 24.04** (máquina virtual, o un
+contenedor: `docker run -it -v ~/qwe:/qwe ubuntu:24.04`, o `distrobox create --image
+ubuntu:24.04`). El script lo comprueba y se niega en otra glibc (`--permitir-glibc` lo
+salta).
+
+```bash
+# Herramientas y bibliotecas de desarrollo de Chromium (Ubuntu 24.04)
+sudo apt install build-essential cmake ninja-build python3 python3-html5lib python3-pip \
+  gperf bison flex nodejs curl xz-utils pkg-config libnss3-dev libdbus-1-dev libxkbfile-dev \
+  libxcomposite-dev libxcursor-dev libxrandr-dev libxi-dev libxtst-dev libxdamage-dev \
+  libxshmfence-dev libxkbcommon-dev libxkbcommon-x11-dev libasound2-dev libpulse-dev \
+  libcups2-dev libdrm-dev libgbm-dev libfontconfig1-dev libfreetype-dev libglib2.0-dev \
+  libatk1.0-dev libatk-bridge2.0-dev libpci-dev libudev-dev libegl1-mesa-dev libgl1-mesa-dev \
+  libwayland-dev libva-dev libxss-dev libopus-dev libvulkan-dev
+# Si el nodejs de apt es anterior a 20, instalar uno más nuevo (nodesource)
+python3 -m pip install --user aqtinstall
+aqt install-qt linux desktop 6.11.2 linux_gcc_64 -m qtwebchannel qtpositioning -O ~/Qt
+tools/codecs/compilar-linux.sh --qt-version 6.11.2 --qt-dir ~/Qt/6.11.2/gcc_64
+```
+
+Opciones: `--trabajo` (`~/qwe`), `--salida`, `--trabajos`, `--con-pdf`, `--sin-empaquetar`,
+`--permitir-glibc`. Resultado: `~/qwe/qtwebengine-codecs-6.11.2-linux-x86_64.tar.xz`. Se
+publica en el mismo release que los de Windows y macOS (`gh release upload
+qt-codecs-6.11.2 <archivo> --repo …`). Mientras el release no lo tenga, el trabajo `Linux`
+del workflow sigue con el Qt oficial y deja un aviso («el AppImage saldrá SIN H.264 ni
+AAC»). Después de publicarlo, para comprobar el AppImage: abrir Mitis con
+`QTWEBENGINE_REMOTE_DEBUGGING=9222` y, en la consola de una página `https`,
+`MediaSource.isTypeSupported('video/mp4;codecs="avc1.640028"')` debe dar `true`
+(también `mp4a.40.2`).
+
 ## Usar en GitHub Actions
 
 El workflow (`.github/workflows/compilar.yml`) se controla con **variables del
@@ -362,7 +403,10 @@ Escrito sin poder compilar ni ejecutar en este entorno (servidor Linux, sin Wind
 macOS, y sin descargar las fuentes de Qt):
 
 - Los scripts no se han ejecutado; el de PowerShell ni siquiera se ha analizado (no hay
-  `pwsh` aquí). El de macOS pasa `bash -n`.
+  `pwsh` aquí). Los de macOS y Linux pasan `bash -n`. En el de Linux, además, la lista de
+  paquetes `apt` de «Linux» (puede faltar alguno que Qt WebEngine pida al configurar:
+  el mensaje de CMake dice cuál) y que el módulo instalado con `--prefix` encaje sobre
+  el Qt de `install-qt-action` (`$QT_ROOT_DIR`, `gcc_64`).
 - Requisitos de Xcode/SDK de macOS para Chromium 140, tiempos, disco y RAM: estimaciones.
 - Que `-G Ninja -DCMAKE_BUILD_TYPE=Release` con `qt-cmake` compile solo la versión Release
   contra el Qt oficial de Windows (que trae Debug y Release).
