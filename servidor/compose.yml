@@ -1,0 +1,41 @@
+# Servicio de contraseñas sincronizadas de Mitis. Ver LEEME.md.
+name: mitis-boveda
+
+services:
+  boveda:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MITIS_BD: postgres://boveda:${CLAVE_BD:?falta en .env}@bd:5432/boveda?sslmode=disable
+      MITIS_SECRETO: ${MITIS_SECRETO:?falta en .env}
+      MITIS_PROXY: "1"
+    # Solo este equipo: el proxy que ya atiende el dominio le pone el https
+    ports: ["127.0.0.1:${PUERTO:-8087}:8087"]
+    networks: [dentro, fuera]
+    depends_on:
+      bd: { condition: service_healthy }
+
+  bd:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: boveda
+      POSTGRES_PASSWORD: ${CLAVE_BD:?falta en .env}
+      POSTGRES_DB: boveda
+    volumes: ["datos:/var/lib/postgresql/data"]
+    # Sin puertos y en una red sin salida: solo la ve el servicio
+    networks: [dentro]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "boveda"]
+      interval: 5s
+      retries: 20
+
+networks:
+  dentro: { internal: true }
+  fuera: {}
+
+volumes:
+  datos: {}

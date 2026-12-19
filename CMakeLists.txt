@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(Mitis
-    VERSION 0.28.0
+    VERSION 0.29.0
     DESCRIPTION "Navegador web ligero, multiplataforma y con interfaz propia"
     LANGUAGES C CXX
 )
@@ -19,6 +19,9 @@ qt_standard_project_setup(REQUIRES 6.8)
 # Servidor de descargas (sin barra final): version.txt y los paquetes. Mitis
 # lo consulta para actualizarse (src/updater.*). Para pruebas, MITIS_SERVIDOR
 # en el entorno (o -DMITIS_SERVIDOR=… al configurar) lo sustituye
+# Servicio que sincroniza las contraseñas (servidor/, src/passwordsync.*).
+# Para pruebas, MITIS_BOVEDA en el entorno lo sustituye
+set(MITIS_BOVEDA "https://boveda.startcode.com.co" CACHE STRING "Servicio de contraseñas sincronizadas")
 set(MITIS_SERVIDOR "https://mitis.startcode.com.co/download" CACHE STRING "Servidor de descargas de Mitis")
 
 # Windows: <windows.h> (memorymonitor.cpp) no debe definir min/max, y MSVC
@@ -164,12 +167,16 @@ qt_add_qml_module(mitiscore
         src/themecolors.cpp
         src/passwords.h
         src/passwords.cpp
+        src/vault.h
+        src/vault.cpp
+        src/passwordsync.h
+        src/passwordsync.cpp
         src/defaultbrowser.h
         src/defaultbrowser.cpp
         src/screenawake.h
         src/screenawake.cpp
 )
-# Cifrado del gestor de contraseñas (src/passwords.*): Monocypher, en C, copiado
+# Cifrado del gestor de contraseñas (src/vault.*): Monocypher, en C, copiado
 # en third_party/ (CC0 o BSD de 2 cláusulas: licencias/AVISOS.md)
 target_sources(mitiscore PRIVATE third_party/monocypher/monocypher.c)
 target_include_directories(mitiscore PRIVATE third_party/monocypher)
@@ -220,7 +227,7 @@ if(WIN32)
 endif()
 # El registro de tipos generado incluye "settings.h" sin ruta
 target_include_directories(mitiscore PRIVATE src)
-target_compile_definitions(mitiscore PRIVATE MITIS_SERVIDOR="${MITIS_SERVIDOR}")
+target_compile_definitions(mitiscore PRIVATE MITIS_SERVIDOR="${MITIS_SERVIDOR}" MITIS_BOVEDA="${MITIS_BOVEDA}")
 target_link_libraries(mitiscore PRIVATE Qt6::Sql Qt6::Network Qt6::Gui Qt6::Quick Qt6::Svg Qt6::Pdf Qt6::PrintSupport)
 
 # Iconos SVG (Lucide, ISC: assets/icons/LICENSE), empaquetados en :/icons

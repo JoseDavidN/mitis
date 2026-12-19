@@ -1885,8 +1885,9 @@ Window {
                                  ? Passwords.matches(tab.url, BrowserProfile.siteOf(tab.url)) : []
                         onEntrySelected: id => {
                             const entry = Passwords.entry(id)
+                            const address = tab.url.toString()
                             credentialList.close()
-                            tab.fillCredentials(entry.username, entry.password)
+                            tab.fillCredentials(entry.username, entry.password, address)
                         }
                         onGeneratedAccepted: password => {
                             credentialList.close()

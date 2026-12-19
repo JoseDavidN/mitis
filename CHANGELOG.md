@@ -5,6 +5,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+> Mitis, con tus contraseñas en todos tus equipos
+
+### Añadido
+
+- Contraseñas sincronizadas: entra con la misma cuenta en otro equipo y tendrás allí las mismas contraseñas. Está apagado hasta que lo actives en el gestor de contraseñas → Cuenta → Sincronizar, y para crear la cuenta hace falta una invitación. Todo se cifra en tu equipo antes de salir: en el servidor nadie puede leer tus contraseñas, ni tus usuarios, ni de qué sitios son.
+- En esa misma página ves qué equipos usan tu cuenta y puedes cerrar la sesión de cualquiera, dejar de sincronizar o borrar tu cuenta del servidor. Sin conexión, el gestor sigue funcionando igual y se pone al día después.
+- Código de recuperación (gestor de contraseñas → Cuenta): si olvidas la contraseña del gestor, con este código puedes poner otra sin perder nada. Se muestra una sola vez: guárdalo en un lugar seguro.
+
+### Cambiado
+
+- El gestor de contraseñas guarda sus datos de una forma nueva y más segura. Se actualiza solo la primera vez que lo abres, con tu contraseña de siempre; después, una versión anterior de Mitis ya no podrá abrirlo.
+
+### Corregido
+
+- Las contraseñas de un sitio seguro (https) ya no se ofrecen en su versión sin cifrar, donde alguien en la misma red podría hacerse pasar por él.
+- En servicios donde cada persona tiene su propia página (como github.io), las contraseñas de una página ya no se ofrecen en las de otras personas.
+- Si la página cambia justo cuando eliges una contraseña, Mitis ya no la escribe en la página nueva.
+
 ## [0.28.0] - 2026-12-10
 
 > Mitis, con el panel que se aparta del camino

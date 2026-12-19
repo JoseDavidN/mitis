@@ -24,7 +24,9 @@ FocusScope {
     // Elegir un archivo (FilePicker de Main): { save, filters, accept(urls), reject() }
     signal fileRequested(var dialog)
 
-    // "list", "edit", "generator", "export", "account", "reset"
+    // "list", "edit", "generator", "export", "account", "reset"; sincronizar:
+    // "sync", "activate", "signin", "delete"; código de recuperación:
+    // "recovery" (crearlo), "code" (verlo), "recover" (usarlo)
     property string view: startView
     // Lo que se edita: {} nueva; si no, Passwords.entry()
     property var editing: ({})
@@ -32,19 +34,29 @@ FocusScope {
     property string error: ""
     property bool waiting: false
 
-    readonly property string page: !Passwords.exists ? (view === "reset" ? "reset" : "setup")
-                                 : !Passwords.unlocked ? (view === "reset" ? "reset" : "locked")
+    readonly property string page: !Passwords.exists ? (["signin", "recover"].includes(view) ? view : "setup")
+                                 : !Passwords.unlocked ? (["reset", "recover"].includes(view) ? view : "locked")
                                  : view
+    // Código de recuperación recién creado: solo mientras se ve
+    property string recoveryCode: ""
+    // Mínimo de la contraseña del gestor
+    readonly property int minPassword: PasswordSync.enabled ? PasswordSync.minPassword : 8
 
     function show(name) {
         root.error = ""
         root.message = ""
+        if (name !== "code")
+            root.recoveryCode = ""
+        if (name === "sync")
+            PasswordSync.refreshDevices()
         root.view = name
         Qt.callLater(root.focusPage)
     }
     function focusPage() {
         const first = { setup: setupUser, locked: unlockField, list: searchField, edit: editUrl,
-                        export: exportField, account: currentField }[root.page]
+                        export: exportField, account: currentField, activate: activatePassword,
+                        signin: signinUser, delete: deleteField, recovery: recoveryField,
+                        recover: Passwords.exists ? recoverCode : recoverUser }[root.page]
         if (first)
             first.forceActiveFocus()
         else
@@ -62,8 +74,24 @@ FocusScope {
     function back() {
         if (root.page === "list" || root.page === "setup" || root.page === "locked")
             root.closeRequested()
+        else if (["activate", "delete"].includes(root.page) || (root.page === "signin" && Passwords.unlocked))
+            root.show("sync")
+        else if (["sync", "recovery", "code"].includes(root.page))
+            root.show("account")
         else
             root.show(Passwords.unlocked ? "list" : "locked")
+    }
+    // Empieza algo que termina con una señal; falso si ya hay otra cosa en curso
+    function begin(): bool {
+        if (root.waiting || Passwords.busy || PasswordSync.busy)
+            return false
+        root.error = ""
+        root.waiting = true
+        return true
+    }
+    function syncText(): string {
+        return ({ syncing: "Sincronizando…", ok: "Sincronizadas", offline: "Sin conexión: se sincronizarán después",
+                  signin: "Hay que volver a entrar en la cuenta", error: "No se pudo sincronizar" })[PasswordSync.state] ?? ""
     }
     function savePending() {
         const pending = root.pendingCredential
@@ -118,6 +146,35 @@ FocusScope {
         }
     }
 
+    Connections {
+        target: PasswordSync
+        enabled: root.waiting
+        function onRecoveryCode(code) {
+            root.recoveryCode = code
+        }
+        function onFinished(action, error) {
+            root.waiting = false
+            if (error !== "") {
+                root.error = error
+                return
+            }
+            for (const field of [activatePassword, activateInvitation, signinPassword, deleteField, recoveryField,
+                                 recoverCode, recoverPassword, recoverRepeat, currentField, newField, repeatField])
+                field.text = ""
+            if (action === "createRecovery") {
+                root.show("code")
+            } else if (action === "activate" || action === "deleteAccount") {
+                root.show("sync")
+            } else {
+                root.show("list")
+                root.message = action === "changeMaster"
+                    ? "Se cambió la contraseña del gestor. En tus otros equipos, entra de nuevo con ella."
+                    : action === "recover" ? "Listo. El código que usaste ya no vale: crea otro en tu cuenta." : "Se sincronizan tus contraseñas."
+                root.savePending()
+            }
+        }
+    }
+
     Keys.onEscapePressed: root.back()
 
     // Velo: tapa la ventana para que no reciba clics, rueda ni hover
@@ -160,7 +217,7 @@ FocusScope {
                 id: backButton
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                visible: Passwords.unlocked && root.page !== "list"
+                visible: !["list", "setup", "locked"].includes(root.page)
                 icon: "back"
                 flat: true
                 tooltip: "Volver"
@@ -184,7 +241,11 @@ FocusScope {
                 text: ({ setup: "Crea tu gestor de contraseñas", locked: "Contraseñas",
                          list: "Contraseñas", edit: root.editing.id ? "Editar contraseña" : "Añadir contraseña",
                          generator: "Generador de contraseñas", export: "Exportar contraseñas",
-                         account: "Cuenta del gestor", reset: "Borrar el gestor" })[root.page] ?? ""
+                         account: "Cuenta del gestor", reset: "Borrar el gestor",
+                         sync: "Sincronizar contraseñas", activate: "Crear cuenta para sincronizar",
+                         signin: "Entrar en tu cuenta", delete: "Borrar la cuenta del servidor",
+                         recovery: "Código de recuperación", code: "Código de recuperación",
+                         recover: "Recuperar tus contraseñas" })[root.page] ?? ""
                 color: Colors.ink
                 font.pixelSize: Theme.fontSizeTitle
                 font.weight: Font.DemiBold
@@ -239,7 +300,9 @@ FocusScope {
             // La vista que se ve, para el alto de la ventana
             readonly property Item current: ({ setup: setupPage, locked: lockedPage, reset: resetPage,
                                                generator: generator, export: exportPage,
-                                               account: accountPage })[root.page] ?? setupPage
+                                               account: accountPage, sync: syncPage, activate: activatePage,
+                                               signin: signinPage, delete: deletePage, recovery: recoveryPage,
+                                               code: codePage, recover: recoverPage })[root.page] ?? setupPage
 
             // ── Crear la cuenta ──
             Column {
@@ -250,7 +313,7 @@ FocusScope {
 
                 Explanation {
                     text: "Tus contraseñas se guardan cifradas en este equipo y solo se abren con la contraseña "
-                        + "que elijas ahora. Si la olvidas no se pueden recuperar."
+                        + "que elijas ahora. Para no perderlas si la olvidas, crea después un código de recuperación en tu cuenta."
                 }
                 FieldLabel { text: "Usuario" }
                 FormField {
@@ -277,6 +340,12 @@ FocusScope {
                     width: parent.width
                     height: Theme.textButtonHeight
 
+                    TextButton {
+                        anchors.left: parent.left
+                        text: "Ya tengo una cuenta"
+                        enabled: !root.waiting
+                        onClicked: root.show("signin")
+                    }
                     TextButton {
                         id: createButton
                         anchors.right: parent.right
@@ -348,12 +417,20 @@ FocusScope {
                 spacing: Theme.margin
 
                 Explanation {
-                    text: "Se borrarán tu cuenta del gestor y todas las contraseñas guardadas en Mitis. "
-                        + "No se puede deshacer. Las cuentas de los sitios no cambian."
+                    text: "Se borrarán tu cuenta del gestor y todas las contraseñas guardadas en este equipo. "
+                        + "No se puede deshacer. Las cuentas de los sitios no cambian, ni lo que tengas "
+                        + "sincronizado en otros equipos."
                 }
                 Item {
                     width: parent.width
                     height: Theme.textButtonHeight
+
+                    TextButton {
+                        anchors.left: parent.left
+                        visible: !Passwords.unlocked && Passwords.hasRecovery
+                        text: "Tengo un código"
+                        onClicked: root.show("recover")
+                    }
 
                     Row {
                         anchors.right: parent.right
@@ -497,8 +574,9 @@ FocusScope {
                     topPadding: Theme.spacing
                     text: root.error !== "" ? root.error
                         : root.message !== "" ? root.message
-                        : Passwords.items.length === 1 ? "1 contraseña guardada"
-                        : Passwords.items.length + " contraseñas guardadas"
+                        : (Passwords.items.length === 1 ? "1 contraseña guardada"
+                           : Passwords.items.length + " contraseñas guardadas")
+                          + (PasswordSync.enabled ? " · " + root.syncText() : "")
                     color: root.error !== "" ? Colors.danger : Colors.inkMuted
                     font.pixelSize: Theme.fontSizeSmall
                     elide: Text.ElideRight
@@ -761,8 +839,45 @@ FocusScope {
                 visible: root.page === "account"
                 spacing: Theme.spacing
 
+                Item {
+                    width: parent.width
+                    height: Theme.textButtonHeight + Theme.spacing
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.right: accountButtons.left
+                        anchors.rightMargin: Theme.spacing
+                        anchors.top: parent.top
+                        height: Theme.textButtonHeight
+                        verticalAlignment: Text.AlignVCenter
+                        text: Passwords.user
+                        textFormat: Text.PlainText
+                        color: Colors.ink
+                        font.pixelSize: Theme.fontSize
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Row {
+                        id: accountButtons
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        spacing: Theme.spacing
+
+                        TextButton {
+                            text: "Código de recuperación"
+                            enabled: !root.waiting
+                            onClicked: root.show("recovery")
+                        }
+                        TextButton {
+                            text: "Sincronizar"
+                            enabled: !root.waiting
+                            onClicked: root.show("sync")
+                        }
+                    }
+                }
                 Explanation {
-                    text: "Usuario: " + Passwords.user + ". Cambia la contraseña del gestor:"
+                    text: "Cambia la contraseña del gestor:"
+                        + (Passwords.hasRecovery ? " (tendrás que crear otro código de recuperación)" : "")
                 }
                 SecretField {
                     id: currentField
@@ -773,7 +888,7 @@ FocusScope {
                 SecretField {
                     id: newField
                     width: parent.width
-                    placeholderText: "Nueva (al menos 8 caracteres)"
+                    placeholderText: "Nueva (al menos " + root.minPassword + " caracteres)"
                     KeyNavigation.tab: repeatField
                 }
                 SecretField {
@@ -798,15 +913,416 @@ FocusScope {
                         anchors.right: parent.right
                         primary: true
                         text: "Cambiar contraseña"
-                        enabled: !root.waiting && currentField.text !== "" && newField.text.length >= 8
+                        enabled: !root.waiting && currentField.text !== "" && newField.text.length >= root.minPassword
                         onClicked: {
                             if (newField.text !== repeatField.text) {
                                 root.error = "Las contraseñas nuevas no coinciden."
                                 return
                             }
-                            root.error = ""
-                            root.waiting = true
-                            Passwords.changeMaster(currentField.text, newField.text)
+                            if (!root.begin())
+                                return
+                            if (PasswordSync.enabled)
+                                PasswordSync.changeMaster(currentField.text, newField.text)
+                            else
+                                Passwords.changeMaster(currentField.text, newField.text)
+                        }
+                    }
+                }
+            }
+
+            // ── Sincronizar: estado y equipos ──
+            Column {
+                id: syncPage
+                width: parent.width
+                visible: root.page === "sync"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: !PasswordSync.enabled
+                        ? "Ten las mismas contraseñas en todos tus equipos. Se cifran aquí antes de salir: en el servidor "
+                          + "nadie puede leerlas, ni quien lo administra. Solo se abren con la contraseña de tu gestor."
+                        : PasswordSync.state === "error" ? PasswordSync.problem
+                        : PasswordSync.state === "signin"
+                        ? "La contraseña de la cuenta cambió en otro equipo, o se cerró la sesión de este. Entra de nuevo para "
+                          + "seguir sincronizando. Lo que tienes aquí no se pierde."
+                        : root.syncText() + "."
+                    color: PasswordSync.state === "error" ? Colors.danger : Colors.inkSoft
+                }
+                FieldLabel {
+                    visible: PasswordSync.devices.length > 0
+                    text: "Equipos con tu cuenta"
+                }
+                ListView {
+                    id: deviceList
+                    width: parent.width
+                    height: Math.min(contentHeight, 4 * Theme.passwordRowHeight)
+                    visible: count > 0
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: PasswordSync.devices
+                    delegate: Item {
+                        id: deviceRow
+                        required property var modelData
+                        width: ListView.view.width
+                        height: Theme.passwordRowHeight
+
+                        Column {
+                            anchors.left: parent.left
+                            anchors.right: closeDevice.left
+                            anchors.rightMargin: Theme.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.spacing / 4
+
+                            Text {
+                                width: parent.width
+                                text: deviceRow.modelData.name
+                                textFormat: Text.PlainText
+                                color: Colors.ink
+                                font.pixelSize: Theme.fontSize
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: deviceRow.modelData.current ? "Este equipo"
+                                    : "Última vez: " + new Date(deviceRow.modelData.used).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                                color: Colors.inkMuted
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                        }
+                        TextButton {
+                            id: closeDevice
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !deviceRow.modelData.current
+                            text: "Cerrar sesión"
+                            onClicked: PasswordSync.revokeDevice(deviceRow.modelData.id)
+                        }
+                    }
+                }
+                Item {
+                    width: parent.width
+                    height: Theme.textButtonHeight
+
+                    TextButton {
+                        anchors.left: parent.left
+                        visible: PasswordSync.enabled
+                        danger: true
+                        text: "Borrar del servidor"
+                        onClicked: root.show("delete")
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: Theme.spacing
+
+                        TextButton {
+                            visible: PasswordSync.enabled
+                            text: "Dejar de sincronizar"
+                            enabled: !PasswordSync.busy
+                            onClicked: PasswordSync.disconnectDevice()
+                        }
+                        TextButton {
+                            visible: !PasswordSync.enabled || PasswordSync.state === "signin"
+                            primary: PasswordSync.enabled
+                            text: PasswordSync.enabled ? "Entrar de nuevo" : "Ya tengo una cuenta"
+                            onClicked: {
+                                signinUser.text = PasswordSync.enabled ? Passwords.user : ""
+                                root.show("signin")
+                            }
+                        }
+                        TextButton {
+                            visible: !PasswordSync.enabled
+                            primary: true
+                            text: "Crear cuenta"
+                            onClicked: {
+                                activateUser.text = Passwords.user
+                                root.show("activate")
+                            }
+                        }
+                        TextButton {
+                            visible: PasswordSync.enabled && PasswordSync.state !== "signin"
+                            primary: true
+                            text: "Sincronizar ahora"
+                            enabled: PasswordSync.state !== "syncing"
+                            onClicked: {
+                                PasswordSync.sync()
+                                PasswordSync.refreshDevices()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Sincronizar: cuenta nueva ──
+            Column {
+                id: activatePage
+                width: parent.width
+                visible: root.page === "activate"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: "En tus otros equipos entrarás con este usuario y la contraseña de tu gestor, que debe tener al "
+                        + "menos " + PasswordSync.minPassword + " caracteres."
+                }
+                FieldLabel { text: "Usuario" }
+                FormField {
+                    id: activateUser
+                    width: parent.width
+                    placeholderText: "Tu nombre o correo"
+                    KeyNavigation.tab: activatePassword
+                }
+                FieldLabel { text: "Contraseña del gestor" }
+                SecretField {
+                    id: activatePassword
+                    width: parent.width
+                    placeholderText: "La que usas para abrirlo"
+                    KeyNavigation.tab: activateInvitation
+                }
+                FieldLabel { text: "Invitación" }
+                FormField {
+                    id: activateInvitation
+                    width: parent.width
+                    placeholderText: "El código que te dieron"
+                    onAccepted: activateButton.clicked()
+                }
+                Status { error: root.error; waiting: root.waiting }
+                ActionRow {
+                    TextButton {
+                        id: activateButton
+                        primary: true
+                        text: "Crear cuenta"
+                        enabled: !root.waiting && activateUser.text.trim() !== "" && activatePassword.text !== ""
+                                 && activateInvitation.text.trim() !== ""
+                        onClicked: {
+                            if (enabled && root.begin())
+                                PasswordSync.activate(activateUser.text, activatePassword.text, activateInvitation.text)
+                        }
+                    }
+                }
+            }
+
+            // ── Sincronizar: entrar en una cuenta ──
+            Column {
+                id: signinPage
+                width: parent.width
+                visible: root.page === "signin"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: Passwords.unlocked
+                        ? "Las contraseñas de este equipo se unirán a las de la cuenta, y tu gestor se abrirá con la contraseña de la cuenta."
+                        : "Trae a este equipo las contraseñas que ya sincronizas en otro."
+                }
+                FieldLabel { text: "Usuario" }
+                FormField {
+                    id: signinUser
+                    width: parent.width
+                    placeholderText: "El de tu cuenta"
+                    KeyNavigation.tab: signinPassword
+                }
+                FieldLabel { text: "Contraseña del gestor" }
+                SecretField {
+                    id: signinPassword
+                    width: parent.width
+                    placeholderText: "La de tu otro equipo"
+                    onAccepted: signinButton.clicked()
+                }
+                Status { error: root.error; waiting: root.waiting }
+                Item {
+                    width: parent.width
+                    height: Theme.textButtonHeight
+
+                    TextButton {
+                        anchors.left: parent.left
+                        visible: !Passwords.exists
+                        text: "Usar un código de recuperación"
+                        enabled: !root.waiting
+                        onClicked: root.show("recover")
+                    }
+                    TextButton {
+                        id: signinButton
+                        anchors.right: parent.right
+                        primary: true
+                        text: "Entrar"
+                        enabled: !root.waiting && signinUser.text.trim() !== "" && signinPassword.text !== ""
+                        onClicked: {
+                            if (enabled && root.begin())
+                                PasswordSync.signIn(signinUser.text, signinPassword.text)
+                        }
+                    }
+                }
+            }
+
+            // ── Sincronizar: borrar la cuenta del servidor ──
+            Column {
+                id: deletePage
+                width: parent.width
+                visible: root.page === "delete"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: "Se borrará tu cuenta del servidor con todo lo que hay en ella, y tus equipos dejarán de "
+                        + "sincronizarse. Cada uno conserva las contraseñas que ya tiene."
+                }
+                SecretField {
+                    id: deleteField
+                    width: parent.width
+                    placeholderText: "Contraseña del gestor, para confirmar"
+                    onAccepted: deleteButton.clicked()
+                }
+                Status { error: root.error; waiting: root.waiting }
+                ActionRow {
+                    TextButton {
+                        id: deleteButton
+                        danger: true
+                        text: "Borrar del servidor"
+                        enabled: !root.waiting && deleteField.text !== ""
+                        onClicked: {
+                            if (enabled && root.begin())
+                                PasswordSync.deleteAccount(deleteField.text)
+                        }
+                    }
+                }
+            }
+
+            // ── Código de recuperación: crearlo ──
+            Column {
+                id: recoveryPage
+                width: parent.width
+                visible: root.page === "recovery"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: "Con este código podrás abrir tu gestor si olvidas la contraseña. Se muestra una sola vez y vale "
+                        + "para un solo uso. Sin él ni la contraseña, nadie puede recuperar tus datos."
+                        + (Passwords.hasRecovery ? " Ya tienes uno: al crear otro, el anterior deja de valer." : "")
+                }
+                SecretField {
+                    id: recoveryField
+                    width: parent.width
+                    placeholderText: "Contraseña del gestor, para confirmar"
+                    onAccepted: recoveryButton.clicked()
+                }
+                Status { error: root.error; waiting: root.waiting }
+                ActionRow {
+                    TextButton {
+                        id: recoveryButton
+                        primary: true
+                        text: "Crear código"
+                        enabled: !root.waiting && recoveryField.text !== ""
+                        onClicked: {
+                            if (enabled && root.begin())
+                                PasswordSync.createRecovery(recoveryField.text)
+                        }
+                    }
+                }
+            }
+
+            // ── Código de recuperación: verlo ──
+            Column {
+                id: codePage
+                width: parent.width
+                visible: root.page === "code"
+                spacing: Theme.margin
+
+                Explanation {
+                    text: "Apúntalo en papel o guárdalo en un lugar seguro fuera de este equipo. No se volverá a mostrar, "
+                        + "y quien lo tenga puede abrir tu gestor."
+                }
+                Rectangle {
+                    width: parent.width
+                    height: codeText.implicitHeight + 2 * Theme.margin
+                    radius: Theme.radiusSmall
+                    color: Colors.tintSunken
+                    border.width: 1
+                    border.color: Colors.hairline
+
+                    TextEdit {
+                        id: codeText
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: Theme.margin
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.recoveryCode
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        horizontalAlignment: TextEdit.AlignHCenter
+                        color: Colors.inkStrong
+                        selectionColor: Colors.selection
+                        font.family: Theme.monospaceFont
+                        font.pixelSize: Theme.fontSizeLarge
+                    }
+                }
+                ActionRow {
+                    TextButton {
+                        text: "Copiar"
+                        onClicked: Passwords.copy(root.recoveryCode, true)
+                    }
+                    TextButton {
+                        primary: true
+                        text: "Ya lo guardé"
+                        onClicked: root.show("account")
+                    }
+                }
+            }
+
+            // ── Código de recuperación: usarlo ──
+            Column {
+                id: recoverPage
+                width: parent.width
+                visible: root.page === "recover"
+                spacing: Theme.spacing
+
+                Explanation {
+                    text: "Escribe el código que guardaste y elige una contraseña nueva para tu gestor."
+                }
+                FieldLabel {
+                    visible: !Passwords.exists
+                    text: "Usuario"
+                }
+                FormField {
+                    id: recoverUser
+                    width: parent.width
+                    visible: !Passwords.exists
+                    placeholderText: "El de tu cuenta"
+                    KeyNavigation.tab: recoverCode
+                }
+                FieldLabel { text: "Código de recuperación" }
+                FormField {
+                    id: recoverCode
+                    width: parent.width
+                    placeholderText: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                    KeyNavigation.tab: recoverPassword
+                }
+                FieldLabel { text: "Contraseña nueva del gestor" }
+                SecretField {
+                    id: recoverPassword
+                    width: parent.width
+                    placeholderText: "Al menos " + PasswordSync.minPassword + " caracteres"
+                    KeyNavigation.tab: recoverRepeat
+                }
+                SecretField {
+                    id: recoverRepeat
+                    width: parent.width
+                    placeholderText: "Repítela"
+                    onAccepted: recoverButton.clicked()
+                }
+                Status { error: root.error; waiting: root.waiting }
+                ActionRow {
+                    TextButton {
+                        id: recoverButton
+                        primary: true
+                        text: "Recuperar"
+                        enabled: !root.waiting && recoverCode.text.trim() !== "" && (Passwords.exists || recoverUser.text.trim() !== "")
+                                 && recoverPassword.text.length >= PasswordSync.minPassword
+                        onClicked: {
+                            if (!enabled)
+                                return
+                            if (recoverPassword.text !== recoverRepeat.text) {
+                                root.error = "Las contraseñas no coinciden."
+                                return
+                            }
+                            if (root.begin())
+                                PasswordSync.recover(recoverUser.text, recoverCode.text, recoverPassword.text)
                         }
                     }
                 }
@@ -815,6 +1331,18 @@ FocusScope {
     }
 
     // ── Piezas ──
+    // Botones de abajo, a la derecha
+    component ActionRow: Item {
+        default property alias buttons: actions.data
+        width: parent ? parent.width : 0
+        height: Theme.textButtonHeight
+
+        Row {
+            id: actions
+            anchors.right: parent.right
+            spacing: Theme.spacing
+        }
+    }
     component Explanation: Text {
         width: parent ? parent.width : 0
         color: Colors.inkSoft

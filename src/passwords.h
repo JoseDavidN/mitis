@@ -1,7 +1,9 @@
 #pragma once
 
+#include "vault.h"
+
 #include <QByteArray>
-#include <QList>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QUrl>
@@ -13,13 +15,17 @@
 class QQmlEngine;
 class QJSEngine;
 class QThread;
+class PasswordSync;
 
 // Gestor de contraseñas: una cuenta (usuario y contraseña maestra) protege las
 // credenciales guardadas, cifradas en un solo archivo (contrasenas.mitis, en
-// la carpeta de datos). La contraseña maestra no se guarda: de ella sale la
-// clave (Argon2id, en un hilo: tarda un momento y usa 32 MB que se sueltan al
-// terminar) y con la clave se cifra todo (XChaCha20-Poly1305), sitios y
-// usuarios incluidos. Ambos de Monocypher (third_party/monocypher).
+// la carpeta de datos). La contraseña maestra no se guarda: de ella sale
+// (Argon2id, en un hilo: tarda un momento y usa 64 MB que se sueltan al
+// terminar) la que abre la clave de la bóveda, y esta cifra todo, sitios y
+// usuarios incluidos (src/vault.*).
+//
+// Formato 1 (hasta la 0.28): la maestra cifraba las contraseñas directamente;
+// se convierte al desbloquearlo. Sincronizar es cosa de PasswordSync.
 //
 // Bloqueado (al abrir Mitis, o al pulsar «Bloquear») no hay nada descifrado en
 // memoria; desbloqueado, las credenciales están en memoria hasta bloquearlo o
@@ -42,6 +48,8 @@ class Passwords : public QObject
     Q_PROPERTY(QString user READ user NOTIFY stateChanged)
     // Las guardadas, sin la contraseña, por sitio: [{ id, title, url, host, username, updated }]
     Q_PROPERTY(QVariantList items READ items NOTIFY itemsChanged)
+    // Hay un código de recuperación para abrir la bóveda sin la maestra
+    Q_PROPERTY(bool hasRecovery READ hasRecovery NOTIFY stateChanged)
 
 public:
     static Passwords *instance();
@@ -53,13 +61,16 @@ public:
     bool busy() const { return m_thread != nullptr; }
     QString user() const { return m_user; }
     QVariantList items() const;
+    bool hasRecovery() const { return m_header.contains(QStringLiteral("recovery")); }
 
     // Crea la cuenta (sustituye a la que hubiera); termina con unlockFinished
     Q_INVOKABLE void createAccount(const QString &user, const QString &password);
     // Termina con unlockFinished(ok)
     Q_INVOKABLE void unlock(const QString &password);
     Q_INVOKABLE void lock();
-    // Termina con changeFinished(ok); false si `current` no es la maestra
+    // Termina con changeFinished(ok); false si `current` no es la maestra. El
+    // código de recuperación anterior deja de servir. Con la cuenta
+    // sincronizada, el cambio lo hace PasswordSync
     Q_INVOKABLE void changeMaster(const QString &current, const QString &password);
     // Borra la cuenta y todo lo guardado (contraseña maestra olvidada)
     Q_INVOKABLE void reset();
@@ -100,20 +111,35 @@ signals:
     void changeFinished(bool ok);
     // `error` vacío si se exportó
     void exportFinished(const QString &error);
+    // Para PasswordSync: se bloqueó o se borró; el usuario cambió algo guardado
+    void locked();
+    void edited();
 
 private:
-    struct Entry {
-        QString id, title, url, host, username, password, notes;
-        qint64 created = 0, updated = 0;
-    };
+    friend class PasswordSync;
+    friend class PasswordsTest;
+    friend class SyncTest;
+    using Entry = Vault::Entry;
 
-    explicit Passwords(QObject *parent = nullptr);
+    // `path`: el archivo de la bóveda (otro en las pruebas)
+    explicit Passwords(const QString &path, QObject *parent = nullptr);
     void readHeader();
-    bool decrypt(const QByteArray &key);
+    // Abre el archivo con la raíz de la maestra (formatos 1 y 2)
+    bool unlockWithRoot(const QByteArray &root);
+    bool readEntries(const QByteArray &vaultKey, Vault::Data *data, QJsonObject *sync) const;
+    void upgrade();
     bool write();
-    // Calcula la clave en un hilo y llama a `done` en este (con la clave o vacía)
-    void derive(const QString &password, const QByteArray &salt,
-                std::function<void(QByteArray)> done);
+    // Tras cambiar algo guardado: lo escribe y avisa
+    void saveEdit();
+    // Calcula la raíz en un hilo y llama a `done` en este (con la raíz o vacía)
+    void derive(const QString &password, const Vault::Kdf &kdf, std::function<void(QByteArray)> done);
+    Vault::Kdf kdf() const;
+    // ¿Es la raíz de la maestra actual?
+    bool isCurrentRoot(const QByteArray &root) const;
+    // Pone la maestra de `root` (con `kdf`) y una clave de bóveda; el código de
+    // recuperación anterior se pierde
+    void setMaster(const QString &user, const Vault::Kdf &kdf, const QByteArray &root, const QByteArray &vaultKey);
+    static bool isSharedSuffix(const QString &host);
     int indexOf(const QString &id) const;
     int indexOf(const QString &host, const QString &username) const;
     static QString hostOf(const QUrl &url);
@@ -123,8 +149,12 @@ private:
     QString m_user;
     // Cabecera del archivo (cuenta, sal); vacía si no hay cuenta
     QVariantMap m_header;
+    // Clave de la bóveda; vacía si está bloqueado
     QByteArray m_key;
-    QList<Entry> m_entries;
+    Vault::Data m_data;
+    // Estado de la sincronización (servidor, sesión, revisión): va cifrado en
+    // el archivo, pero no se sube. Vacío si no se sincroniza
+    QJsonObject m_sync;
     QThread *m_thread = nullptr;
     QString m_copied;
 };

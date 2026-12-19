@@ -216,11 +216,23 @@
         el.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
+    // ¿Sigue aquí la página para la que se eligió la contraseña? Mitis da la
+    // dirección de la pestaña, que cambia antes que la página al navegar
+    function isHere(address) {
+        try {
+            return new URL(address).origin === location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
     window.__mitisPasswords = {
         setOpen(value) {
             open = value;
         },
-        fill(username, password) {
+        fill(username, password, address) {
+            if (!isHere(address))
+                return false;
             const el = current && current.isConnected ? current : document.activeElement;
             if (!(el instanceof HTMLInputElement))
                 return false;

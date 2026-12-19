@@ -1322,7 +1322,7 @@ FocusScope {
                 id: passwordsSection
                 title: "Contraseñas"
                 icon: "passwords"
-                description: "Tus contraseñas se guardan cifradas en este equipo y se abren con la contraseña de tu gestor."
+                description: "Tus contraseñas se guardan cifradas y se abren con la contraseña de tu gestor. Si quieres, se sincronizan con tus otros equipos (en el gestor, Cuenta → Sincronizar)."
 
                 SettingRow {
                     divider: false

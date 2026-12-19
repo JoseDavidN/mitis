@@ -1,16 +1,15 @@
 #include "passwords.h"
 
-#include "monocypher.h"
-
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
-#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkCookie>
+#include <QNetworkCookieJar>
 #include <QQmlEngine>
 #include <QRandomGenerator>
 #include <QSaveFile>
@@ -19,37 +18,38 @@
 #include <QTimer>
 #include <QUuid>
 #include <algorithm>
-#include <cstdlib>
 
 namespace {
 
-constexpr int FormatVersion = 1;
-// Argon2id: 32 MB (bloques de 1 KB) y 3 pasadas, menos de un segundo en un
-// equipo normal. Van en el archivo: se pueden subir sin romper los anteriores
-constexpr int KdfBlocks = 32768;
-constexpr int KdfPasses = 3;
-constexpr int SaltSize = 16;
-constexpr int KeySize = 32;
-constexpr int NonceSize = 24;
-constexpr int MacSize = 16;
+constexpr int FormatVersion = 2;
+constexpr int KeySize = Vault::KeySize;
+using Vault::wipe;
 // Lo que se copia como contraseña se borra del portapapeles a los 30 s
 constexpr int ClipboardClearMs = 30000;
 
-const QByteArray AssociatedData = QByteArrayLiteral("mitis-contrasenas-1");
-
-QByteArray randomBytes(int size)
+// Formato 1: nonce, código y datos por separado, cifrados con la raíz
+bool openVersion1(const QByteArray &root, const QJsonObject &json, QByteArray *plain)
 {
-    QByteArray bytes(size, Qt::Uninitialized);
-    QRandomGenerator::system()->fillRange(reinterpret_cast<quint32 *>(bytes.data()), size / 4);
-    return bytes;
+    const auto field = [&json](QStringView name) { return QByteArray::fromBase64(json.value(name).toString().toLatin1()); };
+    const QByteArray nonce = field(u"nonce");
+    const QByteArray mac = field(u"mac");
+    if (nonce.size() != 24 || mac.size() != 16)
+        return false;
+    return Vault::open(root, nonce + mac + field(u"data"), "mitis-contrasenas-1" + json.value(u"user").toString().toUtf8(), plain);
 }
 
-void wipe(QByteArray &bytes)
+// Quien diga si un dominio es un sufijo público («com.co», «github.io») según
+// la lista que trae Qt, que solo se puede consultar a través de las cookies
+class SuffixJar : public QNetworkCookieJar
 {
-    if (!bytes.isEmpty())
-        crypto_wipe(bytes.data(), size_t(bytes.size()));
-    bytes.clear();
-}
+public:
+    bool isSuffix(const QString &host) const
+    {
+        QNetworkCookie cookie("a", "b");
+        cookie.setDomain(u'.' + host);
+        return !validateCookie(cookie, QUrl(QStringLiteral("https://x.") + host));
+    }
+};
 
 // Separa un CSV (RFC 4180: comillas, comas y saltos de línea dentro de un campo)
 QList<QStringList> parseCsv(const QString &text)
@@ -127,7 +127,11 @@ int column(const QStringList &header, std::initializer_list<const char *> names)
 
 Passwords *Passwords::instance()
 {
-    static Passwords *passwords = new Passwords(QCoreApplication::instance());
+    static Passwords *passwords = [] {
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QDir().mkpath(dir);
+        return new Passwords(dir + QStringLiteral("/contrasenas.mitis"), QCoreApplication::instance());
+    }();
     return passwords;
 }
 
@@ -139,12 +143,10 @@ Passwords *Passwords::create(QQmlEngine *, QJSEngine *)
     return passwords;
 }
 
-Passwords::Passwords(QObject *parent)
+Passwords::Passwords(const QString &path, QObject *parent)
     : QObject(parent)
+    , m_path(path)
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(dir);
-    m_path = dir + QStringLiteral("/contrasenas.mitis");
     readHeader();
 }
 
@@ -155,6 +157,7 @@ Passwords::~Passwords()
         delete m_thread;
     }
     wipe(m_key);
+    m_data.wipe();
 }
 
 // Solo la cabecera (usuario, sal): lo cifrado se lee al desbloquear
@@ -166,7 +169,8 @@ void Passwords::readHeader()
     if (!file.open(QIODevice::ReadOnly))
         return;
     const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
-    if (json.value(u"version").toInt() < 1 || json.value(u"data").toString().isEmpty())
+    const int version = json.value(u"version").toInt();
+    if (version < 1 || version > FormatVersion || json.value(u"data").toString().isEmpty())
         return;
     m_header = json.toVariantMap();
     m_user = json.value(u"user").toString();
@@ -175,7 +179,7 @@ void Passwords::readHeader()
 QVariantList Passwords::items() const
 {
     QList<const Entry *> sorted;
-    for (const Entry &entry : m_entries)
+    for (const Entry &entry : m_data.entries)
         sorted << &entry;
     std::sort(sorted.begin(), sorted.end(), [](const Entry *a, const Entry *b) {
         const int order = QString::localeAwareCompare(a->title.toLower(), b->title.toLower());
@@ -195,66 +199,74 @@ QVariantList Passwords::items() const
     return list;
 }
 
-void Passwords::derive(const QString &password, const QByteArray &salt,
-                       std::function<void(QByteArray)> done)
+Vault::Kdf Passwords::kdf() const
+{
+    return { QByteArray::fromBase64(m_header.value(QStringLiteral("salt")).toByteArray()),
+             m_header.value(QStringLiteral("blocks")).toInt(), m_header.value(QStringLiteral("passes")).toInt() };
+}
+
+void Passwords::derive(const QString &password, const Vault::Kdf &kdf, std::function<void(QByteArray)> done)
 {
     if (m_thread)
         return;
-    const int blocks = m_header.value(QStringLiteral("blocks"), KdfBlocks).toInt();
-    const int passes = m_header.value(QStringLiteral("passes"), KdfPasses).toInt();
     auto *result = new QByteArray;
-    m_thread = QThread::create([pass = password.toUtf8(), salt, blocks, passes, result]() mutable {
-        void *work = std::malloc(size_t(blocks) * 1024);
-        if (work) {
-            QByteArray key(KeySize, Qt::Uninitialized);
-            crypto_argon2_config config{ CRYPTO_ARGON2_ID, uint32_t(blocks), uint32_t(passes), 1 };
-            crypto_argon2_inputs inputs{ reinterpret_cast<const uint8_t *>(pass.constData()),
-                                         reinterpret_cast<const uint8_t *>(salt.constData()),
-                                         uint32_t(pass.size()), uint32_t(salt.size()) };
-            crypto_argon2(reinterpret_cast<uint8_t *>(key.data()), KeySize, work, config, inputs,
-                          crypto_argon2_no_extras);
-            crypto_wipe(work, size_t(blocks) * 1024);
-            std::free(work);
-            *result = key;
-            wipe(key);
-        }
+    m_thread = QThread::create([pass = password.toUtf8(), kdf, result]() mutable {
+        *result = Vault::deriveRoot(pass, kdf);
         wipe(pass);
     });
     connect(m_thread, &QThread::finished, this, [this, result, done] {
         m_thread->deleteLater();
         m_thread = nullptr;
-        QByteArray key = *result;
-        wipe(*result);
+        QByteArray root = std::move(*result);
         delete result;
         emit busyChanged();
-        done(key);
-        wipe(key);
+        done(root);
+        wipe(root);
     });
     m_thread->start();
     emit busyChanged();
+}
+
+bool Passwords::isCurrentRoot(const QByteArray &root) const
+{
+    QByteArray key;
+    const bool ok = unlocked()
+        && Vault::open(Vault::wrapKey(root), QByteArray::fromBase64(m_header.value(QStringLiteral("key")).toByteArray()),
+                       Vault::keyContext(m_user), &key)
+        && Vault::sameKey(key, m_key);
+    wipe(key);
+    return ok;
+}
+
+void Passwords::setMaster(const QString &user, const Vault::Kdf &kdf, const QByteArray &root, const QByteArray &vaultKey)
+{
+    m_user = user.trimmed();
+    m_header = {
+        { QStringLiteral("version"), FormatVersion },
+        { QStringLiteral("user"), m_user },
+        { QStringLiteral("salt"), QString::fromLatin1(kdf.salt.toBase64()) },
+        { QStringLiteral("blocks"), kdf.blocks },
+        { QStringLiteral("passes"), kdf.passes },
+        { QStringLiteral("key"),
+          QString::fromLatin1(Vault::seal(Vault::wrapKey(root), vaultKey, Vault::keyContext(m_user)).toBase64()) },
+    };
+    m_key = vaultKey;
 }
 
 void Passwords::createAccount(const QString &user, const QString &password)
 {
     if (m_thread || password.isEmpty())
         return;
-    const QByteArray salt = randomBytes(SaltSize);
-    // Las de antes de crearla (por ejemplo, la que se iba a guardar) se conservan
-    derive(password, salt, [this, user, salt](QByteArray key) {
-        if (key.isEmpty()) {
+    const Vault::Kdf kdf = Vault::Kdf::fresh();
+    derive(password, kdf, [this, user, kdf](QByteArray root) {
+        if (root.isEmpty()) {
             emit unlockFinished(false);
             return;
         }
-        m_header = {
-            { QStringLiteral("version"), FormatVersion },
-            { QStringLiteral("user"), user.trimmed() },
-            { QStringLiteral("salt"), QString::fromLatin1(salt.toBase64()) },
-            { QStringLiteral("blocks"), KdfBlocks },
-            { QStringLiteral("passes"), KdfPasses },
-        };
-        m_user = user.trimmed();
-        m_key = key;
-        m_entries.clear();
+        emit locked();
+        m_data.wipe();
+        m_sync = {};
+        setMaster(user, kdf, root, Vault::randomBytes(KeySize));
         const bool ok = write();
         emit stateChanged();
         emit itemsChanged();
@@ -266,11 +278,9 @@ void Passwords::unlock(const QString &password)
 {
     if (m_thread || !exists())
         return;
-    const QByteArray salt = QByteArray::fromBase64(m_header.value(QStringLiteral("salt")).toByteArray());
-    derive(password, salt, [this](QByteArray key) {
-        const bool ok = !key.isEmpty() && decrypt(key);
+    derive(password, kdf(), [this](QByteArray root) {
+        const bool ok = !root.isEmpty() && unlockWithRoot(root);
         if (ok) {
-            m_key = key;
             emit stateChanged();
             emit itemsChanged();
         }
@@ -282,36 +292,35 @@ void Passwords::lock()
 {
     if (!unlocked())
         return;
+    emit locked();
     wipe(m_key);
-    m_entries.clear();
+    m_data.wipe();
+    m_sync = {};
     emit stateChanged();
     emit itemsChanged();
 }
 
 void Passwords::changeMaster(const QString &current, const QString &password)
 {
-    if (m_thread || !unlocked() || password.isEmpty())
+    if (m_thread || !unlocked() || password.isEmpty() || !m_sync.isEmpty())
         return;
-    const QByteArray salt = QByteArray::fromBase64(m_header.value(QStringLiteral("salt")).toByteArray());
-    derive(current, salt, [this, password](QByteArray key) {
-        if (key.isEmpty() || crypto_verify32(reinterpret_cast<const uint8_t *>(key.constData()),
-                                             reinterpret_cast<const uint8_t *>(m_key.constData())) != 0) {
+    derive(current, kdf(), [this, password](QByteArray root) {
+        if (!isCurrentRoot(root)) {
             emit changeFinished(false);
             return;
         }
-        // Sal nueva: la clave anterior deja de servir
-        const QByteArray salt = randomBytes(SaltSize);
-        derive(password, salt, [this, salt](QByteArray key) {
-            if (key.isEmpty()) {
+        // Sal y clave de bóveda nuevas: lo anterior deja de servir aunque
+        // alguien tuviera una copia del archivo y de la clave
+        const Vault::Kdf fresh = Vault::Kdf::fresh();
+        derive(password, fresh, [this, fresh](QByteArray root) {
+            if (root.isEmpty() || !unlocked()) {
                 emit changeFinished(false);
                 return;
             }
-            m_header[QStringLiteral("salt")] = QString::fromLatin1(salt.toBase64());
-            m_header[QStringLiteral("blocks")] = KdfBlocks;
-            m_header[QStringLiteral("passes")] = KdfPasses;
-            wipe(m_key);
-            m_key = key;
-            emit changeFinished(write());
+            setMaster(m_user, fresh, root, Vault::randomBytes(KeySize));
+            const bool ok = write();
+            emit stateChanged();
+            emit changeFinished(ok);
         });
     });
 }
@@ -320,94 +329,92 @@ void Passwords::reset()
 {
     if (m_thread)
         return;
+    emit locked();
     QFile::remove(m_path);
+    QFile::remove(m_path + QStringLiteral(".v1"));
     wipe(m_key);
-    m_entries.clear();
+    m_data.wipe();
+    m_sync = {};
     m_header.clear();
     m_user.clear();
     emit stateChanged();
     emit itemsChanged();
 }
 
-bool Passwords::decrypt(const QByteArray &key)
+bool Passwords::unlockWithRoot(const QByteArray &root)
+{
+    if (m_header.value(QStringLiteral("version")).toInt() == 1) {
+        QByteArray plain;
+        if (!openVersion1(root, QJsonObject::fromVariantMap(m_header), &plain))
+            return false;
+        m_data = Vault::fromJson(QJsonDocument::fromJson(plain).object());
+        wipe(plain);
+        const Vault::Kdf current = kdf();
+        setMaster(m_user, current, root, Vault::randomBytes(KeySize));
+        upgrade();
+        return true;
+    }
+    QByteArray key;
+    Vault::Data data;
+    QJsonObject sync;
+    if (!Vault::open(Vault::wrapKey(root), QByteArray::fromBase64(m_header.value(QStringLiteral("key")).toByteArray()),
+                     Vault::keyContext(m_user), &key)
+        || !readEntries(key, &data, &sync))
+        return false;
+    m_key = key;
+    m_data = data;
+    m_sync = sync;
+    return true;
+}
+
+bool Passwords::readEntries(const QByteArray &vaultKey, Vault::Data *data, QJsonObject *sync) const
 {
     QFile file(m_path);
     if (!file.open(QIODevice::ReadOnly))
         return false;
     const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
-    const QByteArray nonce = QByteArray::fromBase64(json.value(u"nonce").toString().toLatin1());
-    const QByteArray mac = QByteArray::fromBase64(json.value(u"mac").toString().toLatin1());
-    const QByteArray cipher = QByteArray::fromBase64(json.value(u"data").toString().toLatin1());
-    if (nonce.size() != NonceSize || mac.size() != MacSize)
+    QByteArray plain;
+    if (!Vault::open(vaultKey, QByteArray::fromBase64(json.value(u"data").toString().toLatin1()),
+                     Vault::localContext(m_user), &plain))
         return false;
-    QByteArray plain(cipher.size(), Qt::Uninitialized);
-    // El usuario de la cuenta va como dato asociado: cambiarlo en el archivo
-    // lo invalida
-    const QByteArray ad = AssociatedData + json.value(u"user").toString().toUtf8();
-    if (crypto_aead_unlock(reinterpret_cast<uint8_t *>(plain.data()),
-                           reinterpret_cast<const uint8_t *>(mac.constData()),
-                           reinterpret_cast<const uint8_t *>(key.constData()),
-                           reinterpret_cast<const uint8_t *>(nonce.constData()),
-                           reinterpret_cast<const uint8_t *>(ad.constData()), size_t(ad.size()),
-                           reinterpret_cast<const uint8_t *>(cipher.constData()), size_t(cipher.size())) != 0) {
-        return false;
-    }
-    const QJsonArray entries = QJsonDocument::fromJson(plain).object().value(u"entries").toArray();
+    const QJsonObject content = QJsonDocument::fromJson(plain).object();
     wipe(plain);
-    m_entries.clear();
-    for (const QJsonValue &value : entries) {
-        const QJsonObject object = value.toObject();
-        Entry entry;
-        entry.id = object.value(u"id").toString();
-        entry.title = object.value(u"title").toString();
-        entry.url = object.value(u"url").toString();
-        entry.host = object.value(u"host").toString();
-        entry.username = object.value(u"username").toString();
-        entry.password = object.value(u"password").toString();
-        entry.notes = object.value(u"notes").toString();
-        entry.created = object.value(u"created").toInteger();
-        entry.updated = object.value(u"updated").toInteger();
-        m_entries << entry;
-    }
+    *data = Vault::fromJson(content);
+    *sync = content.value(u"sync").toObject();
     return true;
+}
+
+// Del formato 1 al 2: copia del archivo, escribir, volver a leer lo escrito y
+// solo entonces borrar la copia. Si algo falla, queda el de antes, que se
+// abre con la misma maestra
+void Passwords::upgrade()
+{
+    const QString backup = m_path + QStringLiteral(".v1");
+    QFile::remove(backup);
+    if (!QFile::copy(m_path, backup))
+        return;
+    Vault::Data written;
+    QJsonObject sync;
+    if (write() && readEntries(m_key, &written, &sync) && Vault::toJson(written) == Vault::toJson(m_data)) {
+        QFile::remove(backup);
+        return;
+    }
+    QFile::remove(m_path);
+    QFile::rename(backup, m_path);
 }
 
 bool Passwords::write()
 {
     if (!unlocked())
         return false;
-    QJsonArray entries;
-    for (const Entry &entry : std::as_const(m_entries)) {
-        entries.append(QJsonObject{
-            { QStringLiteral("id"), entry.id },
-            { QStringLiteral("title"), entry.title },
-            { QStringLiteral("url"), entry.url },
-            { QStringLiteral("host"), entry.host },
-            { QStringLiteral("username"), entry.username },
-            { QStringLiteral("password"), entry.password },
-            { QStringLiteral("notes"), entry.notes },
-            { QStringLiteral("created"), entry.created },
-            { QStringLiteral("updated"), entry.updated },
-        });
-    }
-    QByteArray plain = QJsonDocument(QJsonObject{ { QStringLiteral("entries"), entries } })
-                           .toJson(QJsonDocument::Compact);
-    // Un nonce nuevo en cada escritura (24 bytes al azar: no se repiten)
-    const QByteArray nonce = randomBytes(NonceSize);
-    QByteArray mac(MacSize, Qt::Uninitialized);
-    QByteArray cipher(plain.size(), Qt::Uninitialized);
-    const QByteArray ad = AssociatedData + m_user.toUtf8();
-    crypto_aead_lock(reinterpret_cast<uint8_t *>(cipher.data()), reinterpret_cast<uint8_t *>(mac.data()),
-                     reinterpret_cast<const uint8_t *>(m_key.constData()),
-                     reinterpret_cast<const uint8_t *>(nonce.constData()),
-                     reinterpret_cast<const uint8_t *>(ad.constData()), size_t(ad.size()),
-                     reinterpret_cast<const uint8_t *>(plain.constData()), size_t(plain.size()));
-    wipe(plain);
-
+    QJsonObject content = Vault::toJson(m_data);
+    if (!m_sync.isEmpty())
+        content.insert(QStringLiteral("sync"), m_sync);
+    QByteArray plain = QJsonDocument(content).toJson(QJsonDocument::Compact);
     QJsonObject json = QJsonObject::fromVariantMap(m_header);
-    json[QStringLiteral("nonce")] = QString::fromLatin1(nonce.toBase64());
-    json[QStringLiteral("mac")] = QString::fromLatin1(mac.toBase64());
-    json[QStringLiteral("data")] = QString::fromLatin1(cipher.toBase64());
+    json[QStringLiteral("data")] =
+        QString::fromLatin1(Vault::seal(m_key, plain, Vault::localContext(m_user)).toBase64());
+    wipe(plain);
 
     QSaveFile file(m_path);
     if (!file.open(QIODevice::WriteOnly))
@@ -421,19 +428,24 @@ bool Passwords::write()
     return true;
 }
 
+void Passwords::saveEdit()
+{
+    if (!m_sync.isEmpty())
+        m_sync[QStringLiteral("dirty")] = true;
+    write();
+    emit itemsChanged();
+    emit edited();
+}
+
 int Passwords::indexOf(const QString &id) const
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        if (m_entries.at(i).id == id)
-            return i;
-    }
-    return -1;
+    return m_data.indexOf(id);
 }
 
 int Passwords::indexOf(const QString &host, const QString &username) const
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        if (m_entries.at(i).host == host && m_entries.at(i).username == username)
+    for (int i = 0; i < m_data.entries.size(); ++i) {
+        if (m_data.entries.at(i).host == host && m_data.entries.at(i).username == username)
             return i;
     }
     return -1;
@@ -462,7 +474,7 @@ QVariantMap Passwords::entry(const QString &id) const
     const int index = indexOf(id);
     if (index < 0)
         return {};
-    const Entry &entry = m_entries.at(index);
+    const Entry &entry = m_data.entries.at(index);
     return {
         { QStringLiteral("id"), entry.id },
         { QStringLiteral("title"), entry.title },
@@ -488,10 +500,10 @@ QString Passwords::save(const QString &id, const QString &url, const QString &us
         Entry entry;
         entry.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
         entry.created = now;
-        m_entries << entry;
-        index = int(m_entries.size()) - 1;
+        m_data.entries << entry;
+        index = int(m_data.entries.size()) - 1;
     }
-    Entry &entry = m_entries[index];
+    Entry &entry = m_data.entries[index];
     // Se guarda el origen (sin ruta ni parámetros: pueden llevar datos de la sesión)
     entry.url = parsed.isValid() && !host.isEmpty()
         ? parsed.adjusted(QUrl::RemovePath | QUrl::RemoveQuery | QUrl::RemoveFragment | QUrl::RemoveUserInfo).toString()
@@ -501,10 +513,10 @@ QString Passwords::save(const QString &id, const QString &url, const QString &us
     entry.username = username;
     entry.password = password;
     entry.notes = notes;
-    entry.updated = now;
-    write();
-    emit itemsChanged();
-    return entry.id;
+    entry.updated = Vault::nextTime(entry.updated);
+    const QString saved = entry.id;
+    saveEdit();
+    return saved;
 }
 
 void Passwords::remove(const QString &id)
@@ -512,9 +524,11 @@ void Passwords::remove(const QString &id)
     const int index = indexOf(id);
     if (index < 0)
         return;
-    m_entries.removeAt(index);
-    write();
-    emit itemsChanged();
+    Entry &entry = m_data.entries[index];
+    m_data.deleted.insert(id, Vault::nextTime(entry.updated));
+    wipe(entry.password);
+    m_data.entries.removeAt(index);
+    saveEdit();
 }
 
 QVariantList Passwords::matches(const QUrl &url, const QString &site) const
@@ -525,8 +539,17 @@ QVariantList Passwords::matches(const QUrl &url, const QString &site) const
     QString siteHost = site.toLower();
     if (siteHost.startsWith(QLatin1String("www.")))
         siteHost = siteHost.mid(4);
+    // Alojamientos compartidos (github.io, vercel.app…): cada subdominio es de
+    // alguien distinto y no debe ver lo de los demás
+    if (isSharedSuffix(siteHost))
+        siteHost.clear();
+    const bool insecure = url.scheme() != QLatin1String("https");
     QList<const Entry *> exact, related;
-    for (const Entry &entry : m_entries) {
+    for (const Entry &entry : m_data.entries) {
+        // Lo guardado en https no se ofrece en http: cualquiera en la red
+        // puede hacerse pasar por el sitio sin cifrar
+        if (insecure && entry.url.startsWith(QLatin1String("https:")))
+            continue;
         if (entry.host == host)
             exact << &entry;
         else if (!siteHost.isEmpty() && (entry.host == siteHost || entry.host.endsWith(u'.' + siteHost)))
@@ -546,12 +569,18 @@ QVariantList Passwords::matches(const QUrl &url, const QString &site) const
     return list;
 }
 
+bool Passwords::isSharedSuffix(const QString &host)
+{
+    static const SuffixJar jar;
+    return !host.isEmpty() && jar.isSuffix(host);
+}
+
 QString Passwords::stateFor(const QUrl &url, const QString &username, const QString &password) const
 {
     const int index = indexOf(hostOf(url), username);
     if (index < 0)
         return QStringLiteral("new");
-    return m_entries.at(index).password == password ? QStringLiteral("same") : QStringLiteral("update");
+    return m_data.entries.at(index).password == password ? QStringLiteral("same") : QStringLiteral("update");
 }
 
 QString Passwords::generate(int length)
@@ -640,16 +669,16 @@ int Passwords::importCsv(const QUrl &file)
             continue;
         const QString user = at(username).isEmpty() ? at(email) : at(username);
         int index = indexOf(host, user);
-        if (index >= 0 && m_entries.at(index).password == secret)
+        if (index >= 0 && m_data.entries.at(index).password == secret)
             continue;
         if (index < 0) {
             Entry entry;
             entry.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
             entry.created = now;
-            m_entries << entry;
-            index = int(m_entries.size()) - 1;
+            m_data.entries << entry;
+            index = int(m_data.entries.size()) - 1;
         }
-        Entry &entry = m_entries[index];
+        Entry &entry = m_data.entries[index];
         entry.url = parsed.adjusted(QUrl::RemovePath | QUrl::RemoveQuery | QUrl::RemoveFragment | QUrl::RemoveUserInfo).toString();
         entry.host = host;
         entry.title = host;
@@ -657,13 +686,11 @@ int Passwords::importCsv(const QUrl &file)
         entry.password = secret;
         if (!at(notes).isEmpty())
             entry.notes = at(notes);
-        entry.updated = now;
+        entry.updated = Vault::nextTime(entry.updated);
         ++count;
     }
-    if (count > 0) {
-        write();
-        emit itemsChanged();
-    }
+    if (count > 0)
+        saveEdit();
     return count;
 }
 
@@ -674,16 +701,13 @@ void Passwords::exportCsv(const QUrl &file, const QString &password)
     QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     if (!path.endsWith(QLatin1String(".csv"), Qt::CaseInsensitive))
         path += QStringLiteral(".csv");
-    const QByteArray salt = QByteArray::fromBase64(m_header.value(QStringLiteral("salt")).toByteArray());
-    derive(password, salt, [this, path](QByteArray key) {
-        if (key.isEmpty() || !unlocked()
-            || crypto_verify32(reinterpret_cast<const uint8_t *>(key.constData()),
-                               reinterpret_cast<const uint8_t *>(m_key.constData())) != 0) {
+    derive(password, kdf(), [this, path](QByteArray root) {
+        if (!isCurrentRoot(root)) {
             emit exportFinished(QStringLiteral("La contraseña no es correcta."));
             return;
         }
         QString text = QStringLiteral("name,url,username,password,note\n");
-        for (const Entry &entry : std::as_const(m_entries)) {
+        for (const Entry &entry : std::as_const(m_data.entries)) {
             text += QStringList{ csvField(entry.title), csvField(entry.url), csvField(entry.username),
                                  csvField(entry.password), csvField(entry.notes) }
                         .join(u',')

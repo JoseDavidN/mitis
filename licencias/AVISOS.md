@@ -66,8 +66,8 @@ licencia que se citan están en esta misma carpeta.
 
 ### Monocypher
 
-- **Qué:** cifrado del gestor de contraseñas (Argon2id para la clave y
-  XChaCha20-Poly1305 para los datos), versión 4.0.2, compilado dentro de Mitis
+- **Qué:** cifrado del gestor de contraseñas (Argon2id y BLAKE2b para las
+  claves y XChaCha20-Poly1305 para los datos), versión 4.0.2, compilado dentro de Mitis
   (en el código, `third_party/monocypher/`).
 - **Licencia:** doble a elegir: CC0 1.0 (dominio público) o BSD de 2
   cláusulas (`Monocypher-BSD-2-CC0.txt`). Copyright (c) 2017-2023 Loup
@@ -126,6 +126,16 @@ licencia que se citan están en esta misma carpeta.
 - **Licencia:** archivos redistribuibles de Microsoft Visual Studio 2022
   (Microsoft Software License Terms, lista «Distributable Code»).
 - **Enlace:** <https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files>
+
+## Solo en el servicio de contraseñas sincronizadas (no va con Mitis)
+
+### pgx
+
+- **Qué:** conexión con PostgreSQL de `servidor/` (con `pgpassfile`,
+  `pgservicefile` y `puddle`, del mismo autor). También usa `golang.org/x/sync`
+  y `golang.org/x/text`, BSD de 3 cláusulas, Copyright 2009 The Go Authors.
+- **Licencia:** MIT. Copyright (c) 2013-2021 Jack Christensen.
+- **Enlace:** <https://github.com/jackc/pgx>
 
 ## Descargados en el equipo del usuario (no se distribuyen)
 

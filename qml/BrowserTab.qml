@@ -706,9 +706,10 @@ Item {
 
     // ── Contraseñas (assets/scripts/passwords.js) ────────────────────
     // Rellena el campo con el foco y su pareja (usuario y contraseña)
-    function fillCredentials(username, password) {
+    // Solo si la página es la de `address`, para la que se eligieron
+    function fillCredentials(username, password, address) {
         view.runJavaScript("window.__mitisPasswords && window.__mitisPasswords.fill("
-                           + JSON.stringify(username) + ", " + JSON.stringify(password) + ")",
+                           + JSON.stringify(username) + ", " + JSON.stringify(password) + ", " + JSON.stringify(address) + ")",
                            WebEngineScript.ApplicationWorld)
     }
     // Pone una contraseña generada en los campos de contraseña nueva

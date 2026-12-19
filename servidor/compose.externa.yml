@@ -1,0 +1,29 @@
+# El servicio con un PostgreSQL que ya existe en otro proyecto de Docker. Ver
+# LEEME.md → «Con un PostgreSQL que ya existe». Necesita su propia base y su
+# propio usuario, sin permisos de administrador.
+name: mitis-boveda
+
+services:
+  boveda:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    environment:
+      MITIS_BD: postgres://boveda:${CLAVE_BD:?falta en .env}@${BD_HOST:?falta en .env}:5432/boveda?sslmode=disable
+      MITIS_SECRETO: ${MITIS_SECRETO:?falta en .env}
+      MITIS_PROXY: "1"
+    # Solo este equipo: el https lo pone el túnel o el proxy
+    ports: ["127.0.0.1:${PUERTO:-8087}:8087"]
+    networks: [bd]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  # La red del PostgreSQL existente
+  bd:
+    name: ${RED_BD:?falta en .env}
+    external: true
