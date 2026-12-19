@@ -44,10 +44,11 @@ Historial con este esquema (ver [CHANGELOG.md](../CHANGELOG.md)):
 | 0.26.0 | Carril lateral con las pestañas, dirección sola abajo y rediseño de lo que flota; sin reproductor propio en Linux | `6b7df50` |
 | 0.27.0 | Panel lateral con dirección, esenciales en tarjetas y pestañas con título; el carril pasa a modo compacto; vidrio con brillo | `9111b03` |
 | 0.28.0 | Panel sin botón al recogerse (vuelve desde la esquina o con Ctrl+Mayús+A), menú de pestaña con clic derecho, una sola lista de pestañas y vidrio estable | `281c34a` |
+| 0.29.0 | Contraseñas sincronizadas y cifradas entre equipos, código de recuperación y servidor de descargas propio | `d651c60` |
 
 Las fases 0–2 van juntas en 0.2.0 porque entraron en un solo commit. Esas versiones no tienen etiqueta ni release: son anteriores al workflow de publicación. Si se quieren marcar, basta con etiquetas ligeras (`git tag v0.4.0 d6cfa89`); al subirlas no se publica nada porque esos commits no tienen `.github/workflows/`.
 
-**Versión actual: 0.28.0** (publicada con la etiqueta `v0.28.0`). El próximo cambio de funciones sube a 0.29.0; una corrección sola, a 0.28.1.
+**Versión actual: 0.29.0** (publicada con la etiqueta `v0.29.0`). El próximo cambio de funciones sube a 0.30.0; una corrección sola, a 0.29.1.
 
 **Regla:** una versión con commit ya está desplegada. Lo siguiente que se haga va en una versión nueva, subida según lo que traiga (MENOR con funciones nuevas, PARCHE con solo correcciones), y su sección del CHANGELOG se escribe en lenguaje claro para quien no sabe de tecnología: es lo que se ve en la pestaña de novedades.
 

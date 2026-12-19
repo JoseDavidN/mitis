@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [0.29.0] - 2026-12-19
+
 > Mitis, con tus contraseñas en todos tus equipos
 
 ### Añadido
