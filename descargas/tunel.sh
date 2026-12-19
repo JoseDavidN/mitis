@@ -1,9 +1,9 @@
 #!/bin/bash
 # Publica un dominio en el túnel de Cloudflare de este servidor:
-#   sudo ./tunel.sh mitis.startcode.com.co 8088
+#   sudo ./tunel.sh [dominio] [puerto]      (de serie, el de las descargas)
 # Con un tercer argumento (otro archivo de configuración) solo prueba en él.
 set -euo pipefail
-D="${1:?dominio}" P="${2:?puerto}" C="${3:-/etc/cloudflared/config.yml}"
+D="${1:-mitis.startcode.com.co}" P="${2:-8088}" C="${3:-/etc/cloudflared/config.yml}"
 [[ "$D" =~ ^[a-z0-9.-]+$ && "$P" =~ ^[0-9]+$ ]] || { echo "Dominio o puerto no válidos"; exit 1; }
 if grep -qF "hostname: $D" "$C"; then echo "Ya estaba añadido"; exit 0; fi
 N=$(mktemp --suffix=.yml)

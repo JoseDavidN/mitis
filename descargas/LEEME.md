@@ -21,7 +21,7 @@ Copiar esta carpeta a `~/mitis-descargas` (Docker y Python 3.11 o posterior) y:
 mkdir -p publico                          # con mitis-logo-dark.svg como publico/logo.svg
 ./sincronizar.py
 docker compose up -d                      # escucha solo en 127.0.0.1:8088
-sudo ./tunel.sh mitis.startcode.com.co 8088
+sudo ./tunel.sh
 ```
 
 El dominio es un CNAME al túnel (`<id del túnel>.cfargotunnel.com`, con proxy). En cron:
