@@ -2,8 +2,8 @@
 # de los cambios por probar) y en cada pull request, Windows
 # (instalador propio, installer/), macOS (.dmg universal: Apple Silicon e
 # Intel) y Linux (AppImage, con Wayland y X11). El artefacto «mitis-servidor»
-# junta lo que va en el servidor de descargas (releases/ de
-# /srv/docker/mitis-releases), con su version.txt. Con una etiqueta «v*» (p. ej. v0.5.0) publica los paquetes en
+# junta lo que va en el servidor de descargas, con su version.txt (para probar:
+# el de verdad, descargas/, toma los paquetes del release). Con una etiqueta «v*» (p. ej. v0.5.0) publica los paquetes en
 # un release de GitHub.
 name: Compilar
 

@@ -13,8 +13,8 @@ cada área, primero lo que más rinde para lo que cuesta.
 
 ## Contraseñas sincronizadas
 
-- [ ] **Copia de seguridad de la bóveda en Pandora:** la base `boveda` y, aparte,
-  `MITIS_SECRETO` (`servidor/LEEME.md`).
+- [ ] **Copia de la bóveda fuera de Pandora:** la diaria (`servidor/copia.sh`) queda en
+  su mismo disco. Y `MITIS_SECRETO`, en otro sitio distinto.
 - [ ] **Iconos de la lista sin DuckDuckGo:** al abrir el gestor, `Urls.favicon`
   pide a ese servicio el icono de cada sitio guardado. Usar los que ya tenga
   Mitis o la inicial.

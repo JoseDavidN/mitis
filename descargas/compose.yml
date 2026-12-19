@@ -1,0 +1,20 @@
+# Servidor de descargas de Mitis. Ver LEEME.md.
+name: mitis-descargas
+
+services:
+  web:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./publico:/srv/publico:ro
+    # Solo este equipo: el https lo pone el túnel
+    ports: ["127.0.0.1:${PUERTO:-8088}:8080"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

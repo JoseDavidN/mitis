@@ -51,13 +51,17 @@ COMPOSE_FILE=compose.externa.yml
 ```
 
 Así está en Pandora (`~/mitis-boveda`). La copia de esa base hay que hacerla
-aparte: la del otro proyecto solo guarda la suya. Con un túnel de Cloudflare no
+aparte (`copia.sh`): la del otro proyecto solo guarda la suya. Con un túnel de Cloudflare no
 hace falta nginx: un `hostname` hacia `http://localhost:8087`. En ese caso la
 dirección no lleva `/boveda` (el túnel no quita la ruta): `https://boveda.startcode.com.co`.
 Si la zona de Cloudflare usa el modo «Under Attack», hay que exceptuar ese dominio
 (Configuration Rule con «Security Level: Medium»): Mitis no puede pasar su comprobación.
 
 ## Copias de seguridad
+
+`copia.sh` guarda la base en `~/backups/mitis-boveda` (30 días) y comprueba que se
+puede leer. En Pandora lo ejecuta cron cada día a las 7:30 UTC. Está en el mismo
+disco que la base: conviene llevarse una copia a otro equipo.
 
 Hacen falta las dos cosas, **guardadas en sitios distintos**:
 
